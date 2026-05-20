@@ -1,0 +1,2569 @@
+<!DOCTYPE html>  <html lang="en">  
+<head>  
+<meta charset="UTF-8">  
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0">  
+<title>𝗖𝗢𝗗𝗘𝗥𝗕𝗨𝗡𝗡𝗬  𝗔𝗣𝗜𝗦 𝗩1 — API Ecosystem</title>  
+<link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@300;400;500;600;700&family=Sora:wght@300;400;600;700;800&display=swap" rel="stylesheet">  <!-- Firebase SDKs -->  <script src="https://www.gstatic.com/firebasejs/8.10.1/firebase-app.js"></script>  <script src="https://www.gstatic.com/firebasejs/8.10.1/firebase-database.js"></script>  <style>  
+/* ============================================  
+   FIREBASE CONFIG — PASTE YOUR CREDENTIALS  
+   ============================================ */  
+  
+:root {  
+  --bg: #0a0a0a;  
+  --bg2: #111111;  
+  --bg3: #1a1a1a;  
+  --bg4: #242424;  
+  --accent: #ffffff;  
+  --accent2: #cccccc;  
+  --accent-glow: rgba(255,255,255,0.10);  
+  --accent-glow2: rgba(255,255,255,0.04);  
+  --purple: #888888;  
+  --purple2: #666666;  
+  --blue: #bbbbbb;  
+  --red: #ff4444;  
+  --green: #ffffff;  
+  --orange: #f59e0b;  
+  --border: rgba(255,255,255,0.08);  
+  --border2: rgba(255,255,255,0.25);  
+  --text: #f5f5f5;  
+  --text2: #888888;  
+  --text3: #444444;  
+  --radius: 14px;  
+  --radius-sm: 8px;  
+  --font-mono: 'JetBrains Mono', monospace;  
+  --font-sans: 'Sora', sans-serif;  
+  --nav-h: 64px;  
+}  
+  
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }  
+  
+html, body {  
+  font-family: var(--font-sans);  
+  background: var(--bg);  
+  color: var(--text);  
+  height: 100%;  
+  overflow: hidden;  
+}  
+  
+/* ---- SCROLLBAR ---- */  
+::-webkit-scrollbar { width: 4px; height: 4px; }  
+::-webkit-scrollbar-track { background: transparent; }  
+::-webkit-scrollbar-thumb { background: rgba(255,255,255,0.3); border-radius: 10px; }  
+  
+/* ---- APP SHELL ---- */  
+#app {  
+  max-width: 430px;  
+  margin: 0 auto;  
+  height: 100dvh;  
+  display: flex;  
+  flex-direction: column;  
+  position: relative;  
+  overflow: hidden;  
+  background: var(--bg);  
+}  
+  
+/* ---- PAGE SYSTEM ---- */  
+.page {  
+  flex: 1;  
+  overflow-y: auto;  
+  overflow-x: hidden;  
+  padding-bottom: calc(var(--nav-h) + 8px);  
+  display: none;  
+  animation: fadeIn 0.25s ease;  
+}  
+.page.active { display: block; }  
+@keyframes fadeIn { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: none; } }  
+  
+/* ---- TOP BAR ---- */  
+.topbar {  
+  display: flex;  
+  align-items: center;  
+  justify-content: space-between;  
+  padding: 14px 16px 10px;  
+  background: var(--bg);  
+  border-bottom: 1px solid var(--border);  
+  flex-shrink: 0;  
+  position: relative;  
+  z-index: 10;  
+}  
+.topbar-title {  
+  font-family: var(--font-sans);  
+  font-weight: 700;  
+  font-size: 17px;  
+  letter-spacing: -0.3px;  
+  background: linear-gradient(135deg, #fff 0%, var(--accent) 100%);  
+  -webkit-background-clip: text;  
+  -webkit-text-fill-color: transparent;  
+}  
+.topbar-sub { font-size: 10px; color: var(--text2); font-family: var(--font-mono); }  
+.icon-btn {  
+  width: 36px; height: 36px;  
+  border-radius: 10px;  
+  background: var(--bg3);  
+  border: 1px solid var(--border);  
+  display: flex; align-items: center; justify-content: center;  
+  cursor: pointer; font-size: 16px;  
+  transition: all 0.2s;  
+  flex-shrink: 0;  
+}  
+.icon-btn:hover { background: var(--bg4); border-color: var(--border2); }  
+  
+/* ---- BOTTOM NAV ---- */  
+.bottom-nav {  
+  height: var(--nav-h);  
+  background: rgba(6,6,6,0.98);  
+  border-top: 1px solid var(--border);  
+  display: flex;  
+  align-items: center;  
+  justify-content: space-around;  
+  flex-shrink: 0;  
+  backdrop-filter: blur(20px);  
+  position: relative;  
+  z-index: 20;  
+}  
+.nav-item {  
+  display: flex; flex-direction: column; align-items: center; gap: 4px;  
+  cursor: pointer; padding: 6px 12px; border-radius: 12px;  
+  transition: all 0.2s; flex: 1;  
+}  
+.nav-item:hover { background: var(--accent-glow2); }  
+.nav-item.active .nav-icon { color: var(--accent); filter: drop-shadow(0 0 6px var(--accent)); }  
+.nav-item.active .nav-label { color: var(--accent); }  
+.nav-icon { font-size: 18px; color: var(--text3); transition: all 0.2s; }  
+.nav-label { font-size: 10px; color: var(--text3); font-family: var(--font-mono); font-weight: 500; transition: all 0.2s; }  
+  
+/* ---- SIDEBAR ---- */  
+.sidebar-overlay {  
+  position: fixed; inset: 0; background: rgba(0,0,0,0.7);  
+  z-index: 100; display: none; backdrop-filter: blur(4px);  
+}  
+.sidebar-overlay.open { display: block; }  
+.sidebar {  
+  position: fixed; left: -280px; top: 0; bottom: 0;  
+  width: 280px; background: var(--bg2);  
+  border-right: 1px solid var(--border);  
+  z-index: 101; transition: left 0.3s cubic-bezier(0.4,0,0.2,1);  
+  display: flex; flex-direction: column;  
+  max-width: 100vw;  
+}  
+.sidebar.open { left: 0; }  
+.sidebar-head {  
+  padding: 50px 20px 24px;  
+  border-bottom: 1px solid var(--border);  
+  display: flex; align-items: center; gap: 14px;  
+}  
+.sidebar-avatar {  
+  width: 48px; height: 48px; border-radius: 14px;  
+  background: linear-gradient(135deg, var(--accent), var(--purple));  
+  display: flex; align-items: center; justify-content: center;  
+  font-size: 22px; flex-shrink: 0;  
+  box-shadow: 0 0 20px rgba(255,255,255,0.3);  
+}  
+.sidebar-name { font-weight: 700; font-size: 15px; }  
+.sidebar-badge {  
+  font-family: var(--font-mono); font-size: 9px; font-weight: 600;  
+  color: var(--accent); background: var(--accent-glow);  
+  border: 1px solid var(--border2); padding: 2px 7px; border-radius: 20px;  
+  letter-spacing: 1px; display: inline-block; margin-top: 3px;  
+}  
+.sidebar-menu { flex: 1; padding: 16px 12px; display: flex; flex-direction: column; gap: 2px; }  
+.sidebar-item {  
+  display: flex; align-items: center; gap: 12px;  
+  padding: 12px 14px; border-radius: 12px;  
+  cursor: pointer; transition: all 0.2s;  
+  font-weight: 500; font-size: 14px; color: var(--text2);  
+}  
+.sidebar-item:hover { background: var(--bg3); color: var(--text); }  
+.sidebar-item.active { background: var(--accent-glow); color: var(--accent); border: 1px solid var(--border2); }  
+.sidebar-item-icon { font-size: 18px; width: 24px; text-align: center; }  
+.sidebar-footer { padding: 16px 12px; border-top: 1px solid var(--border); }  
+.admin-btn {  
+  width: 100%; padding: 12px; border-radius: 12px;  
+  background: linear-gradient(135deg, rgba(200,200,200,0.3), rgba(170,170,170,0.3));  
+  border: 1px solid rgba(200,200,200,0.4);  
+  color: #ffffff; font-family: var(--font-mono); font-size: 12px;  
+  font-weight: 600; letter-spacing: 0.5px; cursor: pointer;  
+  display: flex; align-items: center; justify-content: center; gap: 8px;  
+  transition: all 0.2s;  
+}  
+.admin-btn:hover { background: linear-gradient(135deg, rgba(200,200,200,0.5), rgba(170,170,170,0.5)); border-color: rgba(200,200,200,0.7); }  
+  
+/* ---- CARDS ---- */  
+.card {  
+  background: var(--bg2); border: 1px solid var(--border);  
+  border-radius: var(--radius); padding: 16px;  
+  transition: all 0.2s;  
+}  
+.card:hover { border-color: rgba(255,255,255,0.12); }  
+  
+/* ---- ONLINE BADGE ---- */  
+.badge-online {  
+  display: inline-flex; align-items: center; gap: 5px;  
+  background: rgba(255,255,255,0.08); border: 1px solid rgba(255,255,255,0.25);  
+  padding: 3px 8px; border-radius: 20px;  
+  font-family: var(--font-mono); font-size: 9px; font-weight: 600;  
+  color: var(--accent); letter-spacing: 0.5px; white-space: nowrap;  
+}  
+.dot-pulse {  
+  width: 6px; height: 6px; border-radius: 50%;  
+  background: var(--accent); flex-shrink: 0;  
+  box-shadow: 0 0 0 0 rgba(255,255,255,0.7);  
+  animation: pulse-dot 1.5s infinite;  
+}  
+@keyframes pulse-dot {  
+  0% { box-shadow: 0 0 0 0 rgba(255,255,255,0.7); }  
+  70% { box-shadow: 0 0 0 5px rgba(255,255,255,0); }  
+  100% { box-shadow: 0 0 0 0 rgba(255,255,255,0); }  
+}  
+  
+/* ==========================================  
+   PAGE: DOCS  
+   ========================================== */  
+.docs-topbar { padding: 12px 16px 0; }  
+.category-tabs {  
+  display: flex; gap: 6px; overflow-x: auto; padding-bottom: 12px;  
+  scroll-snap-type: x mandatory; -webkit-overflow-scrolling: touch;  
+}  
+.category-tabs::-webkit-scrollbar { display: none; }  
+.cat-tab {  
+  flex-shrink: 0; scroll-snap-align: start;  
+  padding: 6px 14px; border-radius: 20px;  
+  font-family: var(--font-mono); font-size: 10px; font-weight: 600;  
+  letter-spacing: 0.3px; cursor: pointer; transition: all 0.2s;  
+  background: var(--bg3); border: 1px solid var(--border);  
+  color: var(--text2);  
+}  
+.cat-tab.active {  
+  background: var(--accent); color: #000;  
+  border-color: var(--accent);  
+  box-shadow: 0 0 12px rgba(255,255,255,0.4);  
+}  
+.search-row {  
+  display: flex; align-items: center; gap: 10px;  
+  padding: 0 16px 12px;  
+}  
+.search-wrap {  
+  flex: 1; position: relative;  
+}  
+.search-input {  
+  width: 100%; background: var(--bg3);  
+  border: 1px solid var(--border); border-radius: 10px;  
+  padding: 10px 14px 10px 36px; color: var(--text);  
+  font-family: var(--font-mono); font-size: 12px; outline: none;  
+  transition: all 0.2s;  
+}  
+.search-input:focus { border-color: var(--border2); background: var(--bg4); }  
+.search-input::placeholder { color: var(--text3); }  
+.search-icon { position: absolute; left: 12px; top: 50%; transform: translateY(-50%); font-size: 14px; color: var(--text3); }  
+.endpoint-count {  
+  background: var(--accent); color: #000;  
+  font-family: var(--font-mono); font-size: 11px; font-weight: 700;  
+  padding: 5px 10px; border-radius: 8px; flex-shrink: 0;  
+  min-width: 36px; text-align: center;  
+}  
+.endpoint-list { padding: 0 16px; display: flex; flex-direction: column; gap: 8px; }  
+.endpoint-item {  
+  display: flex; align-items: center; gap: 12px;  
+  padding: 13px 14px; background: var(--bg2);  
+  border: 1px solid var(--border); border-radius: 12px;  
+  cursor: pointer; transition: all 0.2s;  
+}  
+.endpoint-item:hover { border-color: var(--border2); background: var(--bg3); transform: translateX(2px); }  
+.endpoint-item:active { transform: scale(0.99); }  
+.endpoint-info { flex: 1; min-width: 0; }  
+.endpoint-name { font-weight: 600; font-size: 13px; margin-bottom: 3px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }  
+.endpoint-path { font-family: var(--font-mono); font-size: 10px; color: var(--text2); }  
+.endpoint-chevron { color: var(--text3); font-size: 16px; flex-shrink: 0; }  
+  
+/* ==========================================  
+   PAGE: ENDPOINT DETAIL  
+   ========================================== */  
+.detail-topbar {  
+  display: flex; align-items: center; gap: 10px;  
+  padding: 14px 16px; border-bottom: 1px solid var(--border);  
+}  
+.back-btn {  
+  width: 32px; height: 32px; border-radius: 8px;  
+  background: var(--bg3); border: 1px solid var(--border);  
+  display: flex; align-items: center; justify-content: center;  
+  cursor: pointer; font-size: 16px; flex-shrink: 0; transition: all 0.2s;  
+}  
+.back-btn:hover { background: var(--bg4); border-color: var(--border2); }  
+.detail-name { flex: 1; font-weight: 700; font-size: 15px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }  
+.badge-get {  
+  background: rgba(16,185,129,0.15); border: 1px solid rgba(16,185,129,0.4);  
+  color: var(--green); font-family: var(--font-mono); font-size: 9px;  
+  font-weight: 700; padding: 3px 8px; border-radius: 6px;  
+}  
+.bookmark-btn { font-size: 20px; cursor: pointer; color: var(--red); flex-shrink: 0; }  
+.detail-body { padding: 16px; display: flex; flex-direction: column; gap: 16px; }  
+.section-label {  
+  font-family: var(--font-mono); font-size: 10px; font-weight: 600;  
+  color: var(--accent); letter-spacing: 1.5px; text-transform: uppercase;  
+  margin-bottom: 10px; display: flex; align-items: center; gap: 8px;  
+}  
+.section-label::after { content: ''; flex: 1; height: 1px; background: var(--border); }  
+.code-box {  
+  background: #080808; border: 1px solid var(--border);  
+  border-radius: 10px; padding: 14px; position: relative;  
+  font-family: var(--font-mono); font-size: 11px; color: #aaaaaa;  
+  word-break: break-all; line-height: 1.6;  
+  overflow-x: auto;  
+}  
+.copy-btn {  
+  position: absolute; top: 8px; right: 8px;  
+  background: var(--bg4); border: 1px solid var(--border);  
+  color: var(--text2); font-family: var(--font-mono); font-size: 9px;  
+  padding: 4px 8px; border-radius: 6px; cursor: pointer; transition: all 0.2s;  
+}  
+.copy-btn:hover { background: var(--accent-glow); border-color: var(--border2); color: var(--accent); }  
+.param-input {  
+  width: 100%; background: var(--bg3); border: 1px solid var(--border);  
+  border-radius: 10px; padding: 11px 14px; color: var(--text);  
+  font-family: var(--font-mono); font-size: 12px; outline: none;  
+  transition: all 0.2s;  
+}  
+.param-input:focus { border-color: var(--border2); }  
+.param-input::placeholder { color: var(--text3); }  
+.send-btn {  
+  width: 100%; padding: 14px; border-radius: 12px;  
+  background: var(--text); color: #000;  
+  font-family: var(--font-sans); font-weight: 700; font-size: 14px;  
+  border: none; cursor: pointer; transition: all 0.2s;  
+  display: flex; align-items: center; justify-content: center; gap: 8px;  
+}  
+.send-btn:hover { transform: translateY(-1px); box-shadow: 0 8px 20px rgba(255,255,255,0.15); }  
+.send-btn:active { transform: scale(0.98); }  
+.response-box {  
+  background: #080808; border: 1px solid var(--border);  
+  border-radius: 10px; padding: 14px;  
+  font-family: var(--font-mono); font-size: 10.5px;  
+  color: #bbbbbb; line-height: 1.7; white-space: pre-wrap;  
+  max-height: 220px; overflow-y: auto;  
+}  
+.related-item {  
+  display: flex; align-items: center; gap: 10px;  
+  padding: 11px 14px; background: var(--bg3);  
+  border: 1px solid var(--border); border-radius: 10px;  
+  cursor: pointer; transition: all 0.2s;  
+  font-size: 12px; font-weight: 500;  
+}  
+.related-item:hover { border-color: var(--border2); }  
+.related-path { font-family: var(--font-mono); font-size: 10px; color: var(--text2); }  
+  
+/* ==========================================  
+   PAGE: DASHBOARD  
+   ========================================== */  
+.dash-body { padding: 16px; display: flex; flex-direction: column; gap: 14px; }  
+.stat-card-hero {  
+  border-radius: var(--radius); padding: 20px;  
+  position: relative; overflow: hidden;  
+}  
+.stat-card-hero.blue {  
+  background: linear-gradient(135deg, #1d4ed8 0%, #cccccc 100%);  
+  border: 1px solid rgba(170,170,170,0.5);  
+}  
+.stat-card-hero.green {  
+  background: linear-gradient(135deg, #141414 0%, #1c1c1c 100%);  
+  border: 1px solid rgba(16,185,129,0.3);  
+}  
+.stat-card-hero.red {  
+  background: linear-gradient(135deg, #450a0a 0%, #7f1d1d 100%);  
+  border: 1px solid rgba(239,68,68,0.3);  
+}  
+.stat-card-hero::before {  
+  content: ''; position: absolute; top: -30%; right: -10%;  
+  width: 160px; height: 160px; border-radius: 50%;  
+  background: rgba(255,255,255,0.05);  
+}  
+.stat-number { font-size: 32px; font-weight: 800; letter-spacing: -1px; }  
+.stat-label { font-size: 12px; opacity: 0.75; margin-top: 4px; }  
+.stat-badge {  
+  display: inline-flex; align-items: center;  
+  background: rgba(255,255,255,0.15); border-radius: 20px;  
+  padding: 4px 10px; font-size: 10px; font-weight: 600;  
+  font-family: var(--font-mono); margin-top: 10px;  
+}  
+.stat-row { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }  
+.stat-mini { background: var(--bg2); border: 1px solid var(--border); border-radius: 12px; padding: 14px; }  
+.stat-mini-num { font-size: 22px; font-weight: 800; }  
+.stat-mini-label { font-size: 10px; color: var(--text2); font-family: var(--font-mono); margin-top: 4px; }  
+.progress-section { background: var(--bg2); border: 1px solid var(--border); border-radius: 12px; padding: 16px; }  
+.progress-row { margin-bottom: 12px; }  
+.progress-top { display: flex; justify-content: space-between; align-items: center; margin-bottom: 6px; font-size: 11px; }  
+.progress-bar-track { height: 6px; background: var(--bg4); border-radius: 10px; overflow: hidden; }  
+.progress-fill { height: 100%; border-radius: 10px; transition: width 1s ease; }  
+.chart-wrap { background: var(--bg2); border: 1px solid var(--border); border-radius: 12px; padding: 16px; }  
+.chart-title { font-weight: 700; font-size: 13px; margin-bottom: 14px; }  
+.chart-sub { font-size: 10px; color: var(--text2); font-family: var(--font-mono); }  
+canvas#barChart { width: 100%; display: block; }  
+.recent-list { background: var(--bg2); border: 1px solid var(--border); border-radius: 12px; overflow: hidden; }  
+.recent-head { padding: 14px 14px 0; font-weight: 700; font-size: 13px; }  
+.recent-item {  
+  display: flex; align-items: center; gap: 10px;  
+  padding: 11px 14px; border-bottom: 1px solid var(--border);  
+  font-size: 12px;  
+}  
+.recent-item:last-child { border-bottom: none; }  
+.recent-item-name { flex: 1; font-family: var(--font-mono); font-size: 11px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }  
+.recent-time { font-size: 10px; color: var(--text2); flex-shrink: 0; }  
+.tag { font-family: var(--font-mono); font-size: 9px; font-weight: 600; padding: 3px 8px; border-radius: 6px; flex-shrink: 0; }  
+.tag-alien { background: rgba(200,200,200,0.2); color: #ffffff; border: 1px solid rgba(200,200,200,0.3); }  
+.tag-fetch { background: rgba(59,130,246,0.2); color: #60a5fa; border: 1px solid rgba(59,130,246,0.3); }  
+.error-icon { font-size: 14px; flex-shrink: 0; }  
+  
+/* ==========================================  
+   PAGE: LOGS  
+   ========================================== */  
+.logs-body { padding: 16px; display: flex; flex-direction: column; gap: 10px; }  
+.log-item {  
+  background: var(--bg2); border: 1px solid var(--border);  
+  border-radius: 12px; padding: 13px 14px;  
+  display: flex; align-items: flex-start; gap: 12px;  
+}  
+.log-status-dot { width: 8px; height: 8px; border-radius: 50%; margin-top: 4px; flex-shrink: 0; }  
+.log-content { flex: 1; min-width: 0; }  
+.log-endpoint { font-family: var(--font-mono); font-size: 11px; font-weight: 600; margin-bottom: 3px; }  
+.log-meta { font-size: 10px; color: var(--text2); display: flex; gap: 10px; flex-wrap: wrap; }  
+.log-code { font-family: var(--font-mono); font-size: 9px; font-weight: 700; padding: 2px 7px; border-radius: 5px; flex-shrink: 0; margin-top: 2px; }  
+  
+/* ==========================================  
+   PAGE: MORE / SETTINGS  
+   ========================================== */  
+.more-body { padding: 16px; display: flex; flex-direction: column; gap: 14px; }  
+.chronos-card {  
+  background: linear-gradient(135deg, #111111, #1a1a1a);  
+  border: 1px solid var(--border2);  
+  border-radius: var(--radius); padding: 24px;  
+  text-align: center; position: relative; overflow: hidden;  
+}  
+.chronos-card::before {  
+  content: 'CHRONOS NODE'; position: absolute; top: 12px; left: 50%; transform: translateX(-50%);  
+  font-family: var(--font-mono); font-size: 9px; letter-spacing: 2px;  
+  color: var(--accent); opacity: 0.6;  
+}  
+.chronos-time {  
+  font-family: var(--font-mono); font-size: 42px; font-weight: 700;  
+  color: var(--accent); letter-spacing: -1px; margin-top: 20px;  
+  text-shadow: 0 0 30px rgba(255,255,255,0.5);  
+}  
+.chronos-date { font-size: 11px; color: var(--text2); margin-top: 6px; font-family: var(--font-mono); letter-spacing: 1px; }  
+.system-card { background: var(--bg2); border: 1px solid var(--border); border-radius: 12px; overflow: hidden; }  
+.system-head {  
+  padding: 13px 14px; background: var(--bg3);  
+  border-bottom: 1px solid var(--border);  
+  font-family: var(--font-mono); font-size: 10px; letter-spacing: 1px;  
+  color: var(--accent); display: flex; align-items: center; gap: 8px;  
+}  
+.system-row {  
+  display: flex; align-items: center; justify-content: space-between;  
+  padding: 12px 14px; border-bottom: 1px solid var(--border);  
+  font-size: 11px;  
+}  
+.system-row:last-child { border-bottom: none; }  
+.system-key { color: var(--text2); font-family: var(--font-mono); font-size: 10px; }  
+.system-val { font-weight: 600; font-size: 11px; }  
+.toggle-row {  
+  display: flex; align-items: center; justify-content: space-between;  
+  padding: 13px 14px; border-bottom: 1px solid var(--border);  
+}  
+.toggle-row:last-child { border-bottom: none; }  
+.toggle { width: 40px; height: 22px; border-radius: 11px; position: relative; cursor: pointer; transition: all 0.3s; border: none; }  
+.toggle.on { background: var(--accent); }  
+.toggle.off { background: var(--bg4); border: 1px solid var(--border); }  
+.toggle::after {  
+  content: ''; position: absolute; top: 3px;  
+  width: 16px; height: 16px; border-radius: 50%;  
+  background: #fff; transition: all 0.3s;  
+}  
+.toggle.on::after { left: 21px; }  
+.toggle.off::after { left: 3px; }  
+.categories-grid { display: grid; grid-template-columns: repeat(3,1fr); gap: 8px; }  
+.cat-icon-card {  
+  background: var(--bg2); border: 1px solid var(--border);  
+  border-radius: 12px; padding: 14px 10px;  
+  display: flex; flex-direction: column; align-items: center; gap: 7px;  
+  cursor: pointer; transition: all 0.2s; text-align: center;  
+}  
+.cat-icon-card:hover { border-color: var(--border2); background: var(--bg3); }  
+.cat-icon { font-size: 22px; }  
+.cat-name { font-size: 9px; font-family: var(--font-mono); color: var(--text2); font-weight: 600; letter-spacing: 0.3px; }  
+.status-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }  
+.status-tile {  
+  border-radius: 12px; padding: 14px;  
+  display: flex; flex-direction: column; gap: 6px;  
+}  
+.status-tile.green { background: rgba(16,185,129,0.1); border: 1px solid rgba(16,185,129,0.2); }  
+.status-tile.blue { background: rgba(59,130,246,0.1); border: 1px solid rgba(59,130,246,0.2); }  
+.status-tile-icon { font-size: 20px; }  
+.status-tile-label { font-size: 10px; font-family: var(--font-mono); color: var(--text2); }  
+.status-tile-val { font-size: 12px; font-weight: 700; }  
+  
+/* ==========================================  
+   ADMIN PANEL MODAL  
+   ========================================== */  
+.modal-overlay {  
+  position: fixed; inset: 0; background: rgba(0,0,0,0.85);  
+  z-index: 200; display: none; align-items: flex-end;  
+  backdrop-filter: blur(6px);  
+}  
+.modal-overlay.open { display: flex; }  
+.admin-panel {  
+  width: 100%; max-width: 430px; margin: 0 auto;  
+  background: var(--bg2); border-radius: 24px 24px 0 0;  
+  border: 1px solid var(--border);  
+  border-top: 2px solid var(--accent);  
+  max-height: 90vh; overflow-y: auto;  
+  animation: slideUp 0.3s cubic-bezier(0.4,0,0.2,1);  
+}  
+@keyframes slideUp { from { transform: translateY(100%); } to { transform: none; } }  
+.admin-panel-head {  
+  padding: 20px 20px 16px;  
+  border-bottom: 1px solid var(--border);  
+  position: sticky; top: 0; background: var(--bg2); z-index: 1;  
+  display: flex; align-items: center; justify-content: space-between;  
+}  
+.admin-panel-title {  
+  font-family: var(--font-mono); font-size: 13px; font-weight: 700;  
+  color: var(--accent); letter-spacing: 1px;  
+}  
+.close-modal {  
+  width: 30px; height: 30px; border-radius: 8px;  
+  background: var(--bg3); border: 1px solid var(--border);  
+  display: flex; align-items: center; justify-content: center;  
+  cursor: pointer; font-size: 16px; color: var(--text2);  
+  transition: all 0.2s;  
+}  
+.close-modal:hover { color: var(--text); background: var(--bg4); }  
+.admin-form { padding: 20px; display: flex; flex-direction: column; gap: 14px; }  
+.form-group { display: flex; flex-direction: column; gap: 6px; }  
+.form-label {  
+  font-family: var(--font-mono); font-size: 10px; font-weight: 600;  
+  color: var(--text2); letter-spacing: 0.5px; text-transform: uppercase;  
+}  
+.form-control {  
+  background: var(--bg3); border: 1px solid var(--border);  
+  border-radius: 10px; padding: 11px 14px; color: var(--text);  
+  font-family: var(--font-mono); font-size: 12px; outline: none;  
+  transition: all 0.2s; width: 100%;  
+  appearance: none; -webkit-appearance: none;  
+}  
+.form-control:focus { border-color: var(--border2); background: var(--bg4); }  
+.form-control::placeholder { color: var(--text3); }  
+textarea.form-control { resize: none; min-height: 80px; font-size: 11px; line-height: 1.6; }  
+select.form-control {  
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8' viewBox='0 0 12 8'%3E%3Cpath d='M1 1l5 5 5-5' stroke='%238892a4' stroke-width='1.5' fill='none' stroke-linecap='round'/%3E%3C/svg%3E");  
+  background-repeat: no-repeat; background-position: right 14px center;  
+  padding-right: 36px; color: var(--text);  
+}  
+select.form-control option { background: var(--bg3); color: var(--text); }  
+.upload-btn {  
+  width: 100%; padding: 14px; border-radius: 12px;  
+  background: linear-gradient(135deg, var(--accent), var(--accent2));  
+  color: #000; font-family: var(--font-sans); font-weight: 700; font-size: 14px;  
+  border: none; cursor: pointer; transition: all 0.2s;  
+  display: flex; align-items: center; justify-content: center; gap: 8px;  
+}  
+.upload-btn:hover { box-shadow: 0 6px 20px rgba(255,255,255,0.4); transform: translateY(-1px); }  
+.upload-btn:active { transform: scale(0.98); }  
+.success-toast {  
+  position: fixed; bottom: 80px; left: 50%; transform: translateX(-50%);  
+  background: var(--green); color: #000; padding: 10px 20px; border-radius: 10px;  
+  font-family: var(--font-mono); font-size: 12px; font-weight: 700;  
+  display: none; z-index: 300; white-space: nowrap;  
+}  
+.success-toast.show { display: block; animation: toastIn 0.3s ease; }  
+@keyframes toastIn { from { opacity:0; transform: translateX(-50%) translateY(10px); } to { opacity:1; transform: translateX(-50%) translateY(0); } }  
+  
+/* ---- CHATBOT FAB ---- */  
+.fab-chat {  
+  position: fixed; bottom: 80px; right: 20px;  
+  width: 50px; height: 50px; border-radius: 50%;  
+  background: linear-gradient(135deg, #aaaaaa, #cccccc);  
+  box-shadow: 0 4px 20px rgba(180,180,180,0.5);  
+  display: flex; align-items: center; justify-content: center;  
+  font-size: 22px; cursor: pointer; z-index: 50;  
+  transition: all 0.2s; border: 2px solid rgba(255,255,255,0.1);  
+}  
+.fab-chat:hover { transform: scale(1.1); box-shadow: 0 6px 28px rgba(180,180,180,0.7); }  
+  
+/* ---- HEADER LOGO ---- */  
+.logo-text { font-family: var(--font-mono); }  
+.logo-v2 { color: var(--accent); }  
+  
+/* ---- EMPTY / LOADING ---- */  
+.empty-state { text-align: center; padding: 40px 20px; color: var(--text3); font-family: var(--font-mono); font-size: 12px; }  
+.spinner {  
+  width: 24px; height: 24px; border: 2px solid var(--border);  
+  border-top-color: var(--accent); border-radius: 50%;  
+  animation: spin 0.8s linear infinite; margin: 0 auto 10px;  
+}  
+@keyframes spin { to { transform: rotate(360deg); } }  
+  
+/* ---- MISC ---- */  
+.section-title { font-weight: 700; font-size: 15px; margin-bottom: 12px; }  
+.divider { height: 1px; background: var(--border); margin: 4px 0; }  
+.pill { display: inline-flex; align-items: center; padding: 4px 10px; border-radius: 20px; font-size: 10px; font-family: var(--font-mono); font-weight: 600; }  
+.pill-cyan { background: rgba(255,255,255,0.1); color: var(--accent); border: 1px solid rgba(255,255,255,0.2); }  
+.text-accent { color: var(--accent); }  
+.fw-700 { font-weight: 700; }  
+  
+/* ============================================
+   MUSIC PLAYER WIDGET
+   ============================================ */
+.music-player-card {
+  background: linear-gradient(135deg, #111111 0%, #0d0d0d 100%);
+  border: 1px solid rgba(255,255,255,0.1);
+  border-radius: 20px;
+  padding: 18px 16px 16px;
+  position: relative;
+  overflow: hidden;
+}
+.music-player-card::before {
+  content: '';
+  position: absolute; inset: 0;
+  background: linear-gradient(135deg, rgba(255,255,255,0.03) 0%, transparent 60%);
+  pointer-events: none;
+}
+.music-player-header {
+  display: flex; align-items: center; gap: 14px; margin-bottom: 14px;
+}
+.music-spotify-logo {
+  width: 52px; height: 52px; border-radius: 13px;
+  background: #1DB954;
+  display: flex; align-items: center; justify-content: center;
+  flex-shrink: 0;
+  box-shadow: 0 0 18px rgba(29,185,84,0.35);
+}
+.music-spotify-logo svg { width: 28px; height: 28px; }
+.music-info { flex: 1; min-width: 0; }
+.music-title {
+  font-weight: 700; font-size: 15px; letter-spacing: -0.3px;
+  white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+  color: #ffffff;
+}
+.music-artist {
+  font-family: var(--font-mono); font-size: 11px;
+  color: rgba(255,255,255,0.4); margin-top: 4px;
+  white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+}
+.music-link-row {
+  display: flex; gap: 8px; margin-bottom: 14px;
+}
+.music-link-input {
+  flex: 1; background: rgba(255,255,255,0.05);
+  border: 1px solid rgba(255,255,255,0.1);
+  border-radius: 10px; padding: 9px 12px;
+  color: #fff; font-family: var(--font-mono); font-size: 11px;
+  outline: none; transition: all 0.2s;
+}
+.music-link-input:focus { border-color: rgba(255,255,255,0.3); background: rgba(255,255,255,0.08); }
+.music-link-input::placeholder { color: rgba(255,255,255,0.25); }
+.music-load-btn {
+  padding: 9px 14px; border-radius: 10px;
+  background: rgba(255,255,255,0.12); border: 1px solid rgba(255,255,255,0.2);
+  color: #fff; font-family: var(--font-mono); font-size: 10px; font-weight: 700;
+  cursor: pointer; transition: all 0.2s; white-space: nowrap; flex-shrink: 0;
+}
+.music-load-btn:hover { background: rgba(255,255,255,0.22); border-color: rgba(255,255,255,0.4); }
+.music-wave-container {
+  position: relative; height: 44px; margin-bottom: 6px;
+  cursor: pointer;
+}
+.music-wave-canvas { width: 100%; height: 100%; display: block; }
+.music-time-row {
+  display: flex; justify-content: space-between;
+  font-family: var(--font-mono); font-size: 10px;
+  color: rgba(255,255,255,0.35); margin-bottom: 14px;
+}
+.music-controls {
+  display: flex; align-items: center; justify-content: center; gap: 24px;
+}
+.music-btn-side {
+  width: 36px; height: 36px;
+  background: transparent; border: none;
+  color: rgba(255,255,255,0.5); cursor: pointer;
+  display: flex; align-items: center; justify-content: center;
+  transition: all 0.2s; border-radius: 50%;
+}
+.music-btn-side:hover { color: #fff; }
+.music-btn-play {
+  width: 54px; height: 54px; border-radius: 50%;
+  background: #ffffff;
+  border: none; cursor: pointer;
+  display: flex; align-items: center; justify-content: center;
+  transition: all 0.2s;
+  box-shadow: 0 0 24px rgba(255,255,255,0.3);
+  flex-shrink: 0;
+}
+.music-btn-play:hover { transform: scale(1.08); box-shadow: 0 0 36px rgba(255,255,255,0.5); }
+.music-btn-play svg { width: 22px; height: 22px; fill: #000; }
+.music-section-label {
+  font-family: var(--font-mono); font-size: 9px; font-weight: 700;
+  color: rgba(255,255,255,0.35); letter-spacing: 2px;
+  margin-bottom: 10px; display: flex; align-items: center; gap: 8px;
+}
+.music-section-label::before { content: '♫'; font-size: 11px; color: rgba(255,255,255,0.5); }
+.music-section-label::after { content: ''; flex: 1; height: 1px; background: rgba(255,255,255,0.07); }
+
+/* HOME PAGE */  
+.home-body { padding: 16px; display: flex; flex-direction: column; gap: 14px; }  
+.hero-card {  
+  background: linear-gradient(135deg, var(--bg2) 0%, #0d0d0d 100%);  
+  border: 1px solid var(--border2); border-radius: var(--radius);  
+  padding: 20px; position: relative; overflow: hidden;  
+}  
+.hero-card::before {  
+  content: ''; position: absolute; top: -40px; right: -40px;  
+  width: 200px; height: 200px;  
+  background: radial-gradient(circle, rgba(255,255,255,0.08) 0%, transparent 70%);  
+  border-radius: 50%;  
+}  
+.hero-live-badge {  
+  display: inline-flex; align-items: center; gap: 5px;  
+  background: rgba(255,255,255,0.08); border: 1px solid rgba(255,255,255,0.25);  
+  padding: 4px 10px; border-radius: 20px;  
+  font-family: var(--font-mono); font-size: 9px; font-weight: 600;  
+  color: var(--accent); letter-spacing: 0.5px; margin-bottom: 12px; width: fit-content;  
+}  
+.hero-title { font-size: 26px; font-weight: 800; line-height: 1.2; margin-bottom: 8px; letter-spacing: -0.5px; }  
+.hero-title span { color: var(--accent); }  
+.hero-desc { font-size: 13px; color: var(--text2); line-height: 1.6; margin-bottom: 16px; }  
+.hero-btns { display: flex; gap: 10px; }  
+.hero-btn-primary {  
+  flex: 1; padding: 12px; border-radius: 10px;  
+  background: var(--accent); color: #000;  
+  font-weight: 700; font-size: 13px; border: none; cursor: pointer; transition: all 0.2s;  
+}  
+.hero-btn-primary:hover { box-shadow: 0 6px 20px rgba(255,255,255,0.4); transform: translateY(-1px); }  
+.hero-btn-secondary {  
+  flex: 1; padding: 12px; border-radius: 10px;  
+  background: transparent; color: var(--text); font-weight: 600; font-size: 13px;  
+  border: 1px solid var(--border); cursor: pointer; transition: all 0.2s;  
+}  
+.hero-btn-secondary:hover { background: var(--bg3); border-color: var(--border2); }  
+.home-stats { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 10px; }  
+.home-stat-box {  
+  background: var(--bg2); border: 1px solid var(--border);  
+  border-radius: 12px; padding: 12px; text-align: center;  
+}  
+.home-stat-num { font-size: 20px; font-weight: 800; }  
+.home-stat-lbl { font-family: var(--font-mono); font-size: 9px; color: var(--text2); margin-top: 3px; }  
+.home-section-title { font-weight: 700; font-size: 15px; margin-bottom: 10px; }  
+.home-categories { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }  
+.home-cat-box {  
+  background: linear-gradient(135deg, #111111 0%, #1a1a1a 100%);
+  border: 1px solid rgba(255,255,255,0.08);
+  border-radius: 16px; padding: 16px 14px;  
+  display: flex; align-items: center; gap: 13px;  
+  cursor: pointer; transition: all 0.25s;
+  position: relative; overflow: hidden;
+}
+.home-cat-box::before {
+  content: ''; position: absolute; top: 0; left: 0; right: 0; height: 1px;
+  background: linear-gradient(90deg, transparent, rgba(255,255,255,0.15), transparent);
+}
+.home-cat-box:hover {
+  border-color: rgba(255,255,255,0.22);
+  background: linear-gradient(135deg, #181818 0%, #222222 100%);
+  transform: translateY(-2px);
+  box-shadow: 0 8px 24px rgba(0,0,0,0.5);
+}
+.home-cat-box:active { transform: scale(0.97); }
+.home-cat-icon {  
+  width: 44px; height: 44px; border-radius: 12px;  
+  background: rgba(255,255,255,0.06); border: 1px solid rgba(255,255,255,0.1);
+  display: flex; align-items: center; justify-content: center; flex-shrink: 0;
+}
+.home-cat-icon svg { width: 22px; height: 22px; }
+.home-cat-name {
+  font-family: 'Sora', sans-serif;
+  font-weight: 700; font-size: 13px; letter-spacing: -0.2px;
+  background: linear-gradient(135deg, #ffffff, #cccccc);
+  -webkit-background-clip: text; -webkit-text-fill-color: transparent;
+}
+.home-cat-count {
+  font-family: var(--font-mono); font-size: 10px;
+  color: rgba(255,255,255,0.35); margin-top: 3px; letter-spacing: 0.3px;
+}  
+
+/* ============================================
+   MATRIX CANVAS
+   ============================================ */
+#matrixCanvas {
+  position: fixed; top: 0; left: 0; width: 100%; height: 100%;
+  z-index: 0; opacity: 0.04; pointer-events: none;
+}
+#app { position: relative; z-index: 1; }
+
+/* Scanlines */
+body::after {
+  content: '';
+  position: fixed; top: 0; left: 0; right: 0; bottom: 0;
+  background: repeating-linear-gradient(
+    0deg, transparent, transparent 3px,
+    rgba(255,255,255,0.008) 3px, rgba(255,255,255,0.008) 4px
+  );
+  pointer-events: none; z-index: 9998;
+}
+
+/* Page transitions */
+.page.active { animation: pageSlideIn 0.35s cubic-bezier(0.22,1,0.36,1); }
+@keyframes pageSlideIn {
+  from { opacity: 0; transform: translateY(14px) scale(0.985); }
+  to { opacity: 1; transform: none; }
+}
+
+/* Hero card border glow */
+.hero-card {
+  background: linear-gradient(135deg, #111111 0%, #0a0a0a 100%) !important;
+  animation: heroGlow 3s ease-in-out infinite;
+}
+@keyframes heroGlow {
+  0%,100% { border-color: rgba(255,255,255,0.2); box-shadow: none; }
+  50% { border-color: rgba(255,255,255,0.5); box-shadow: 0 0 30px rgba(255,255,255,0.06); }
+}
+
+/* Glitch on topbar title */
+.topbar-title { animation: glitch 5s infinite; }
+@keyframes glitch {
+  0%,88%,100% { filter: none; transform: none; }
+  89% { filter: hue-rotate(90deg); transform: translateX(-1px) skewX(1deg); }
+  90% { filter: hue-rotate(-90deg) brightness(1.5); transform: translateX(1px); }
+  91% { filter: none; transform: none; }
+}
+
+/* Nav active glow */
+.nav-item.active .nav-icon {
+  filter: drop-shadow(0 0 8px #ffffff) drop-shadow(0 0 18px rgba(255,255,255,0.5)) !important;
+  animation: iconFloat 2s ease-in-out infinite;
+}
+@keyframes iconFloat {
+  0%,100% { transform: translateY(0); }
+  50% { transform: translateY(-2px); }
+}
+.nav-item { animation: navPop 0.3s cubic-bezier(0.34,1.56,0.64,1); }
+
+/* Endpoint items entrance */
+.endpoint-item { animation: slideInRight 0.3s ease both; }
+@keyframes slideInRight {
+  from { opacity: 0; transform: translateX(-10px); }
+  to { opacity: 1; transform: none; }
+}
+.endpoint-item:hover {
+  box-shadow: 0 0 20px rgba(255,255,255,0.1), 0 4px 20px rgba(0,0,0,0.6) !important;
+}
+
+/* Chronos time neon */
+.chronos-time {
+  text-shadow: 0 0 20px rgba(255,255,255,0.8), 0 0 50px rgba(255,255,255,0.4) !important;
+  animation: timePulse 2s ease-in-out infinite;
+}
+@keyframes timePulse {
+  0%,100% { text-shadow: 0 0 20px rgba(255,255,255,0.7),0 0 50px rgba(255,255,255,0.3); }
+  50% { text-shadow: 0 0 35px #ffffff, 0 0 80px rgba(255,255,255,0.5); }
+}
+
+/* Dot pulse green */
+.dot-pulse {
+  animation: pulse-dot 1.2s infinite;
+  background: #ffffff !important;
+}
+
+/* Cat tab active */
+.cat-tab.active {
+  background: #ffffff !important; color: #000 !important;
+  border-color: #ffffff !important;
+  box-shadow: 0 0 16px rgba(255,255,255,0.5) !important;
+}
+
+/* Endpoint count */
+.endpoint-count { background: #ffffff !important; color: #000 !important; }
+
+/* Send btn */
+.send-btn {
+  background: linear-gradient(135deg, #ffffff, #cccccc) !important;
+  color: #000 !important;
+  animation: btnGlow 2s ease-in-out infinite;
+}
+@keyframes btnGlow {
+  0%,100% { box-shadow: 0 4px 15px rgba(255,255,255,0.3); }
+  50% { box-shadow: 0 4px 30px rgba(255,255,255,0.65); }
+}
+
+/* Code box */
+.code-box { color: #ffffff !important; background: #080808 !important; border-color: rgba(255,255,255,0.15) !important; }
+.response-box { color: #e0e0e0 !important; background: #080808 !important; border-color: rgba(255,255,255,0.15) !important; }
+
+/* Stat cards */
+.stat-card-hero.blue {
+  background: linear-gradient(135deg, #1a1a1a 0%, #2a2a2a 100%) !important;
+  border: 1px solid rgba(255,255,255,0.3) !important;
+}
+.stat-card-hero.green {
+  background: linear-gradient(135deg, #111111 0%, #1a1a1a 100%) !important;
+  border: 1px solid rgba(255,255,255,0.2) !important;
+}
+.stat-card-hero.red {
+  background: linear-gradient(135deg, #2d0000 0%, #4a0000 100%) !important;
+}
+
+/* Sidebar avatar */
+.sidebar-avatar {
+  background: linear-gradient(135deg, #ffffff, #aaaaaa) !important;
+  box-shadow: 0 0 20px rgba(255,255,255,0.4) !important;
+}
+
+/* Admin btn */
+.admin-btn {
+  background: linear-gradient(135deg, rgba(255,255,255,0.12), rgba(200,200,200,0.12)) !important;
+  border: 1px solid rgba(255,255,255,0.3) !important;
+  color: #ffffff !important;
+}
+
+/* Upload btn */
+.upload-btn { background: linear-gradient(135deg, #ffffff, #cccccc) !important; color: #000 !important; }
+
+/* FAB */
+.fab-chat { background: linear-gradient(135deg, #cccccc, #555555) !important; box-shadow: 0 4px 20px rgba(255,255,255,0.4) !important; }
+
+/* Tags */
+.tag-alien { background: rgba(255,255,255,0.12) !important; color: #ffffff !important; border: 1px solid rgba(255,255,255,0.25) !important; }
+.tag-fetch { background: rgba(200,200,200,0.12) !important; color: #cccccc !important; border: 1px solid rgba(200,200,200,0.25) !important; }
+
+/* Scrollbar */
+::-webkit-scrollbar-thumb { background: rgba(255,255,255,0.3) !important; }
+
+/* Toggle on state */
+.toggle.on { background: #ffffff !important; }
+
+/* Log items */
+.log-item { animation: fadeSlideIn 0.4s ease both; }
+@keyframes fadeSlideIn {
+  from { opacity: 0; transform: translateX(-6px); }
+  to { opacity: 1; transform: none; }
+}
+
+@keyframes shakePanel {
+  0%,100% { transform: translateX(0); }
+  20% { transform: translateX(-8px); }
+  40% { transform: translateX(8px); }
+  60% { transform: translateX(-6px); }
+  80% { transform: translateX(6px); }
+}
+/* Admin modal border top */
+.admin-panel { border-top: 2px solid #ffffff !important; }
+.admin-panel-title { color: #ffffff !important; }
+
+/* Topbar title gradient */
+.topbar-title {
+  background: linear-gradient(135deg, #fff 0%, #ffffff 60%, #cccccc 100%) !important;
+  -webkit-background-clip: text !important;
+  -webkit-text-fill-color: transparent !important;
+}
+
+/* Stat numbers */
+.stat-number, .home-stat-num { animation: countUp 0.8s ease-out both; }
+@keyframes countUp {
+  from { opacity: 0; transform: translateY(8px); }
+  to { opacity: 1; transform: none; }
+}
+
+/* Particle animation */
+@keyframes particleFloat {
+  0% { transform: translateY(0) translateX(0); opacity: 0; }
+  10% { opacity: 0.8; }
+  90% { opacity: 0.4; }
+  100% { transform: translateY(-120px) translateX(15px); opacity: 0; }
+}
+
+
+/* ============================================
+   PREMIUM CLOCK WIDGET (Screenshot style)
+   ============================================ */
+.premium-clock-widget {
+  background: linear-gradient(160deg, #111111 0%, #0a0a0a 100%) !important;
+  border: 1px solid rgba(255,255,255,0.12) !important;
+  border-radius: 20px !important;
+  padding: 20px !important;
+  overflow: hidden;
+  position: relative;
+}
+.premium-clock-widget::before {
+  content: '';
+  position: absolute; inset: 0;
+  background: linear-gradient(135deg, rgba(255,255,255,0.03) 0%, transparent 60%);
+  pointer-events: none;
+}
+
+.pcw-weather-row {
+  display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-bottom: 16px;
+}
+.pcw-weather-box {
+  background: #0a0a0a;
+  border: 1px solid rgba(255,255,255,0.08);
+  border-radius: 16px; padding: 16px 14px;
+  display: flex; flex-direction: column; align-items: center; gap: 6px;
+  position: relative; overflow: hidden;
+}
+.pcw-weather-box::before {
+  content: ''; position: absolute; bottom: 0; left: 0; right: 0; height: 2px;
+  background: linear-gradient(90deg, rgba(180,120,255,0.7), rgba(0,200,255,0.7));
+}
+
+.pcw-weather-icon {
+  font-size: 30px;
+  filter: drop-shadow(0 0 10px rgba(180,120,255,0.7));
+  animation: iconPulse 3s ease-in-out infinite;
+}
+.pcw-wind-icon {
+  filter: drop-shadow(0 0 10px rgba(0,200,255,0.7)) !important;
+  color: #00c8ff;
+}
+@keyframes iconPulse {
+  0%,100% { transform: scale(1); }
+  50% { transform: scale(1.08); }
+}
+
+.pcw-temp {
+  font-family: var(--font-sans);
+  font-size: 22px; font-weight: 800; color: #ffffff;
+  letter-spacing: -0.5px;
+}
+.pcw-location {
+  font-family: var(--font-mono); font-size: 10px; color: #888888;
+  text-align: center;
+}
+.pcw-condition {
+  font-family: var(--font-mono); font-size: 11px;
+  color: #00c8ff; font-weight: 600;
+  animation: condBlink 2s ease-in-out infinite;
+}
+@keyframes condBlink {
+  0%,100% { opacity: 1; } 50% { opacity: 0.6; }
+}
+
+.pcw-progress-bar {
+  height: 4px; background: rgba(255,255,255,0.08); border-radius: 10px; overflow: hidden;
+  margin: 4px 0 12px;
+}
+.pcw-progress-fill {
+  height: 100%; width: 60%;
+  background: linear-gradient(90deg, #9b59ff, #00c8ff);
+  border-radius: 10px;
+  animation: progressPulse 3s ease-in-out infinite;
+}
+@keyframes progressPulse {
+  0%,100% { width: 55%; opacity: 0.8; }
+  50% { width: 70%; opacity: 1; }
+}
+
+.pcw-divider {
+  height: 1px; background: rgba(255,255,255,0.06); margin-bottom: 14px;
+}
+
+.pcw-time {
+  font-family: var(--font-mono);
+  font-size: 18px; font-weight: 800; color: #00e8ff; letter-spacing: -0.5px;
+  text-align: center; letter-spacing: -1px;
+  text-shadow: 0 0 30px rgba(0,232,255,0.6), 0 0 60px rgba(0,232,255,0.2);
+  animation: timePulse2 2s ease-in-out infinite;
+}
+@keyframes timePulse2 {
+  0%,100% { text-shadow: 0 0 25px rgba(0,232,255,0.5), 0 0 50px rgba(0,232,255,0.2); }
+  50% { text-shadow: 0 0 40px rgba(0,232,255,0.9), 0 0 80px rgba(0,232,255,0.4); }
+}
+
+.pcw-date {
+  font-family: var(--font-mono); font-size: 7px; font-weight: 700;
+  color: #b060ff; text-align: center; letter-spacing: 1px;
+  margin-top: 3px; text-transform: uppercase;
+  text-shadow: 0 0 15px rgba(176,96,255,0.5);
+}
+
+/* Hide old chronos styles when using premium widget */
+.premium-clock-widget .chronos-time { display: none !important; }
+.premium-clock-widget .chronos-date { display: none !important; }
+
+
+/* ============================================
+   PREMIUM NAV BOTTOM
+   ============================================ */
+.nav-label {
+  font-size: 9px !important;
+  font-weight: 800 !important;
+  letter-spacing: 1px !important;
+  font-family: var(--font-mono) !important;
+}
+.nav-icon {
+  font-size: 22px !important;
+  font-style: normal;
+  font-weight: 900;
+  color: #555555;
+  transition: all 0.25s !important;
+}
+.nav-item.active .nav-icon {
+  color: #ffffff !important;
+  font-size: 24px !important;
+  text-shadow: 0 0 12px rgba(255,255,255,0.6), 0 0 25px rgba(255,255,255,0.3);
+  filter: none !important;
+  animation: none !important;
+}
+.nav-item.active .nav-label {
+  color: #ffffff !important;
+}
+.nav-item {
+  position: relative;
+}
+.nav-item.active::after {
+  content: '';
+  position: absolute; top: 4px; left: 50%; transform: translateX(-50%);
+  width: 4px; height: 4px; border-radius: 50%;
+  background: #ffffff;
+  box-shadow: 0 0 8px rgba(255,255,255,0.8);
+}
+.bottom-nav {
+  background: rgba(8,8,8,0.97) !important;
+  border-top: 1px solid rgba(255,255,255,0.08) !important;
+}
+
+</style></head>  
+<body>
+<canvas id="matrixCanvas"></canvas>
+<div id="app">  
+  <!-- TOP BAR -->  
+  <div class="topbar" id="mainTopbar">  
+    <button class="icon-btn" onclick="openSidebar()" title="Menu" style="color:#ffffff;font-size:20px;font-weight:900;border-color:rgba(255,255,255,0.2);">☰</button>  
+    <div>  
+      <div class="topbar-title"><span class="logo-text">𝗖𝗢𝗗𝗘𝗥𝗕𝗨𝗡𝗡𝗬  𝗔𝗣𝗜𝗦 𝗩1</span></div>  
+      <div class="topbar-sub">API ECOSYSTEM</div>  
+    </div>  
+    <button class="icon-btn" onclick="toggleNotif()" title="Notifications">🔔</button>  
+  </div>    <!-- PAGES -->    <!-- HOME PAGE -->    <div class="page active" id="page-home">  
+    <div class="home-body">  
+      <div class="hero-card">  
+        <div class="hero-live-badge"><div class="dot-pulse"></div>LIVE ECOSYSTEM</div>  
+        <div class="hero-title">The Ultimate<br><span>API Platform</span></div>  
+        <div class="hero-desc">Access 91+ endpoints across AI, Media, Downloads, and more. Built for developers, powered by speed.</div>  
+        <div class="hero-btns">  
+          <button class="hero-btn-primary" onclick="goToDocsCat('ALL')">Explore APIs</button>  
+          <button class="hero-btn-secondary" onclick="navTo('dash','nav-dash')">Dashboard</button>  
+        </div>  
+      </div>  
+      <div class="home-stats">  
+        <div class="home-stat-box"><div class="home-stat-num">91+</div><div class="home-stat-lbl">Endpoints</div></div>  
+        <div class="home-stat-box"><div class="home-stat-num">157K</div><div class="home-stat-lbl">Requests</div></div>  
+        <div class="home-stat-box"><div class="home-stat-num">96%</div><div class="home-stat-lbl">Uptime</div></div>  
+      </div>  
+      <div class="home-section-title">API Categories</div>  
+      <div class="home-categories">  
+        <div class="home-cat-box" onclick="goToDocsCat('Downloader')">  
+          <div class="home-cat-icon">
+            <svg viewBox="0 0 24 24" fill="none" stroke="#00e0ff" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M12 3v13M7 11l5 5 5-5"/><rect x="3" y="18" width="18" height="3" rx="1.5"/>
+            </svg>
+          </div>
+          <div><div class="home-cat-name">Downloader</div><div class="home-cat-count">18 endpoints</div></div>  
+        </div>
+        <div class="home-cat-box" onclick="goToDocsCat('AI')">  
+          <div class="home-cat-icon">
+            <svg viewBox="0 0 24 24" fill="none" stroke="#b060ff" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+              <circle cx="12" cy="8" r="4"/><path d="M8 8H4a1 1 0 00-1 1v2a1 1 0 001 1h1"/><path d="M16 8h4a1 1 0 011 1v2a1 1 0 01-1 1h-1"/><path d="M12 12v2m-3 4h6"/><circle cx="9" cy="7" r="0.8" fill="#b060ff"/><circle cx="15" cy="7" r="0.8" fill="#b060ff"/>
+            </svg>
+          </div>
+          <div><div class="home-cat-name">AI Tools</div><div class="home-cat-count">12 endpoints</div></div>  
+        </div>
+        <div class="home-cat-box" onclick="goToDocsCat('Search')">  
+          <div class="home-cat-icon">
+            <svg viewBox="0 0 24 24" fill="none" stroke="#f59e0b" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+              <circle cx="10.5" cy="10.5" r="6.5"/><path d="M15.5 15.5L21 21"/>
+            </svg>
+          </div>
+          <div><div class="home-cat-name">Search</div><div class="home-cat-count">15 endpoints</div></div>  
+        </div>
+        <div class="home-cat-box" onclick="goToDocsCat('Anime')">  
+          <div class="home-cat-icon">
+            <svg viewBox="0 0 24 24" fill="none" stroke="#ff6eb4" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M12 2C8 2 5 5 5 9c0 2.5 1 4.5 3 6l-1 5h10l-1-5c2-1.5 3-3.5 3-6 0-4-3-7-7-7z"/><path d="M9 9c.5-1 1.5-1.5 3-1.5s2.5.5 3 1.5"/><circle cx="9.5" cy="10.5" r="1" fill="#ff6eb4"/><circle cx="14.5" cy="10.5" r="1" fill="#ff6eb4"/>
+            </svg>
+          </div>
+          <div><div class="home-cat-name">Anime</div><div class="home-cat-count">10 endpoints</div></div>  
+        </div>
+        <div class="home-cat-box" onclick="goToDocsCat('Tools')">  
+          <div class="home-cat-icon">
+            <svg viewBox="0 0 24 24" fill="none" stroke="#34d399" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M14.7 6.3a1 1 0 000 1.4l1.6 1.6a1 1 0 001.4 0l2.3-2.3a6 6 0 01-7.8 7.8L5 20a2 2 0 01-3-3l7.2-7.2a6 6 0 017.8-7.8L14.7 6.3z"/>
+            </svg>
+          </div>
+          <div><div class="home-cat-name">Tools</div><div class="home-cat-count">8 endpoints</div></div>  
+        </div>
+        <div class="home-cat-box" onclick="goToDocsCat('Stalker')">  
+          <div class="home-cat-icon">
+            <svg viewBox="0 0 24 24" fill="none" stroke="#f87171" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M1 12s4-7 11-7 11 7 11 7-4 7-11 7-11-7-11-7z"/><circle cx="12" cy="12" r="3"/><circle cx="12" cy="12" r="1.2" fill="#f87171"/>
+            </svg>
+          </div>
+          <div><div class="home-cat-name">Stalker</div><div class="home-cat-count">6 endpoints</div></div>  
+        </div>  
+      </div>
+
+      <!-- MUSIC PLAYER -->
+      <div class="music-section-label">NOW PLAYING</div>
+      <div class="music-player-card">
+        <div class="music-player-header">
+          <div class="music-spotify-logo" style="background:linear-gradient(135deg,#1a0a2e,#0d1b3e);border:1px solid rgba(255,255,255,0.15);display:flex;align-items:center;justify-content:center;font-size:26px;line-height:1;">
+            🎵
+          </div>
+          <div class="music-info">
+            <div class="music-title" id="mpTitle" style="font-size:12px;line-height:1.4;word-break:break-word;">– 𝗗𝗿𝗶𝘇𝗼𝗼 𝗠𝗽3 🌷🌚🎀</div>
+            <div class="music-artist" id="mpArtist">Web MP3 Stream ❤️‍🩹🌸💦</div>
+          </div>
+        </div>
+        <!-- URL hidden — link is hardcoded in JS -->
+        <input id="mpLinkInput" type="hidden" value="https://cdnfile.pages.dev/57dd186271.mp3">
+
+        <div class="music-wave-container" onclick="mpSeek(event)">
+          <canvas class="music-wave-canvas" id="mpWaveCanvas"></canvas>
+        </div>
+
+        <div class="music-time-row">
+          <span id="mpCurrentTime">0:00</span>
+          <span id="mpDuration">0:00</span>
+        </div>
+
+        <div class="music-controls">
+          <button class="music-btn-side" onclick="mpSkip(-10)" title="Rewind 10s">
+            <svg viewBox="0 0 24 24" fill="currentColor" width="22" height="22">
+              <path d="M11 18V6l-8.5 6 8.5 6zm.5-6l8.5 6V6l-8.5 6z"/>
+            </svg>
+          </button>
+          <button class="music-btn-play" id="mpPlayBtn" onclick="mpTogglePlay()">
+            <svg id="mpPlayIcon" viewBox="0 0 24 24" fill="black" width="22" height="22">
+              <path d="M8 5v14l11-7z"/>
+            </svg>
+          </button>
+          <button class="music-btn-side" onclick="mpSkip(10)" title="Forward 10s">
+            <svg viewBox="0 0 24 24" fill="currentColor" width="22" height="22">
+              <path d="M13 6v12l8.5-6L13 6zM4 18l8.5-6L4 6v12z"/>
+            </svg>
+          </button>
+        </div>
+      </div>
+
+    </div>  
+  </div>    <!-- DOCS PAGE -->    <div class="page" id="page-docs">  
+    <div class="docs-topbar">  
+      <div class="category-tabs" id="catTabs">  
+        <div class="cat-tab active" data-cat="ALL" onclick="setCategory('ALL',this)">ALL</div>  
+        <div class="cat-tab" data-cat="Search" onclick="setCategory('Search',this)">SEARCH</div>  
+        <div class="cat-tab" data-cat="Downloader" onclick="setCategory('Downloader',this)">DOWNLOAD</div>  
+        <div class="cat-tab" data-cat="AI" onclick="setCategory('AI',this)">AI</div>  
+        <div class="cat-tab" data-cat="ePhoto Maker" onclick="setCategory('ePhoto Maker',this)">ePhoto Maker</div>  
+        <div class="cat-tab" data-cat="Anime" onclick="setCategory('Anime',this)">Anime</div>  
+        <div class="cat-tab" data-cat="NSFW 18+" onclick="setCategory('NSFW 18+',this)">NSFW 18+</div>  
+        <div class="cat-tab" data-cat="Stalker" onclick="setCategory('Stalker',this)">Stalker</div>  
+        <div class="cat-tab" data-cat="Tools" onclick="setCategory('Tools',this)">TOOLS</div>  
+      </div>  
+      <div class="search-row">  
+        <div class="search-wrap">  
+          <span class="search-icon">🔍</span>  
+          <input class="search-input" id="searchInput" placeholder="Search endpoints..." oninput="filterEndpoints()">  
+        </div>  
+        <div class="endpoint-count" id="endpointCount">91</div>  
+      </div>  
+    </div>  
+    <div class="endpoint-list" id="endpointList">  
+      <div class="empty-state"><div class="spinner"></div>Loading endpoints...</div>  
+    </div>  
+  </div>    <!-- ENDPOINT DETAIL PAGE -->    <div class="page" id="page-detail">  
+    <div class="detail-topbar">  
+      <div class="back-btn" onclick="goBack()">←</div>  
+      <div class="detail-name" id="detailName">Endpoint</div>  
+      <span class="badge-get">GET</span>  
+      <span class="bookmark-btn">🔖</span>  
+    </div>  
+    <div class="detail-body">  
+      <div>  
+        <div class="section-label">Documentation</div>  
+        <div id="detailDesc" style="font-size:13px; color:var(--text2); line-height:1.7;"></div>  
+      </div>  
+      <div>  
+        <div class="section-label">Request URL</div>  
+        <div class="code-box" id="detailUrl">  
+          <button class="copy-btn" onclick="copyUrl()">Copy</button>  
+          <span id="detailUrlText"></span>  
+        </div>  
+      </div>  
+      <div>  
+        <div class="section-label">Parameters</div>
+        <div id="paramTypeIndicator" style="display:none; font-family:var(--font-mono); font-size:10px; color:var(--text2); margin-bottom:8px; padding:6px 10px; background:var(--bg3); border-radius:8px; border:1px solid var(--border);"></div>
+        <input class="param-input" id="paramInput" placeholder="Enter URL or query parameter...">  
+      </div>  
+      <button class="send-btn" onclick="sendRequest()">  
+        <span>⚡</span> Send Request  
+      </button>  
+      <div>  
+        <div class="section-label">Response</div>  
+        <div class="response-box" id="responseBox">// Response will appear here after sending request</div>  
+      </div>  
+      <div>  
+        <div class="section-label">Related Endpoints</div>  
+        <div id="relatedList" style="display:flex; flex-direction:column; gap:8px;"></div>  
+      </div>  
+    </div>  
+  </div>    <!-- DASHBOARD PAGE -->    <div class="page" id="page-dash">  
+    <div class="dash-body">  
+      <div style="font-weight:700; font-size:16px;">Dashboard <span style="color:var(--text2); font-size:12px; font-weight:400;">Overview of CODERBUNNY APIS V1</span></div>  <div class="stat-card-hero blue">  
+    <div class="stat-number" id="viewStat">8,560</div>  
+    <div class="stat-label">Total Visitors</div>  
+    <div class="stat-badge">📈 +334 This Month</div>  
+  </div>  
+
+  <div class="stat-row">  
+    <div class="stat-card-hero green" style="padding:16px;">  
+      <div class="stat-number" style="font-size:24px;">151,556</div>  
+      <div class="stat-label">Success Hits</div>  
+      <div class="stat-badge" style="font-size:9px; margin-top:8px;">Today: 44 hits</div>  
+    </div>  
+    <div class="stat-card-hero red" style="padding:16px;">  
+      <div class="stat-number" style="font-size:24px;">6,278</div>  
+      <div class="stat-label">Total Errors</div>  
+      <div class="stat-badge" style="font-size:9px; margin-top:8px;">⚠ Monitoring</div>  
+    </div>  
+  </div>  
+
+  <div class="progress-section">  
+    <div style="font-weight:700; font-size:13px; margin-bottom:14px;">API Request Stats — <span style="color:var(--text2); font-weight:400;">Total: 157,834</span></div>  
+    <div class="progress-row">  
+      <div class="progress-top">  
+        <span style="font-size:11px; color:var(--green);">✓ Success</span>  
+        <span style="font-family:var(--font-mono); font-size:11px;">96%</span>  
+      </div>  
+      <div class="progress-bar-track">  
+        <div class="progress-fill" style="width:96%; background:linear-gradient(90deg, #cccccc, #888888);"></div>  
+      </div>  
+    </div>  
+    <div class="progress-row">  
+      <div class="progress-top">  
+        <span style="font-size:11px; color:var(--red);">✗ Failed</span>  
+        <span style="font-family:var(--font-mono); font-size:11px;">4%</span>  
+      </div>  
+      <div class="progress-bar-track">  
+        <div class="progress-fill" style="width:4%; background:linear-gradient(90deg, #ef4444, #f87171);"></div>  
+      </div>  
+    </div>  
+  </div>  
+
+  <div class="chart-wrap">  
+    <div class="chart-title">Daily API Hits <span class="chart-sub">— Last 7 days</span></div>  
+    <canvas id="barChart" height="120"></canvas>  
+  </div>  
+
+  <div class="recent-list">  
+    <div class="recent-head" style="padding-bottom:10px;">Recent API Usage</div>  
+    <div class="recent-item"><span style="font-size:14px;">🟢</span><span class="recent-item-name">/down/instagram</span><span class="recent-time">2m ago</span><span class="tag tag-alien">Alien</span></div>  
+    <div class="recent-item"><span style="font-size:14px;">🟢</span><span class="recent-item-name">/ai/chatgpt</span><span class="recent-time">5m ago</span><span class="tag tag-fetch">Fetch</span></div>  
+    <div class="recent-item"><span style="font-size:14px;">🟢</span><span class="recent-item-name">/down/youtube</span><span class="recent-time">8m ago</span><span class="tag tag-alien">Alien</span></div>  
+    <div class="recent-item"><span style="font-size:14px;">🟢</span><span class="recent-item-name">/down/tiktok</span><span class="recent-time">11m ago</span><span class="tag tag-fetch">Fetch</span></div>  
+    <div class="recent-item"><span style="font-size:14px;">🟢</span><span class="recent-item-name">/ephoto/maker</span><span class="recent-time">15m ago</span><span class="tag tag-alien">Alien</span></div>  
+  </div>  
+
+  <div class="recent-list">  
+    <div class="recent-head" style="padding-bottom:10px;">Recent API Errors</div>  
+    <div class="recent-item"><span class="error-icon">🔴</span><span class="recent-item-name">/nsfw/image</span><span class="recent-time">1h ago</span><span class="tag" style="background:rgba(239,68,68,0.1);color:#f87171;border:1px solid rgba(239,68,68,0.2);">ERR</span></div>  
+    <div class="recent-item"><span class="error-icon">🔴</span><span class="recent-item-name">/stalker/ig</span><span class="recent-time">2h ago</span><span class="tag" style="background:rgba(239,68,68,0.1);color:#f87171;border:1px solid rgba(239,68,68,0.2);">ERR</span></div>  
+    <div class="recent-item"><span class="error-icon">🟡</span><span class="recent-item-name">/down/twitter</span><span class="recent-time">3h ago</span><span class="tag" style="background:rgba(245,158,11,0.1);color:#fbbf24;border:1px solid rgba(245,158,11,0.2);">TIMEOUT</span></div>  
+  </div>  
+</div>
+
+  </div>    <!-- LOGS PAGE -->    <div class="page" id="page-logs">  
+    <div class="logs-body">  
+      <div style="display:flex; align-items:center; justify-content:space-between; margin-bottom:4px;">  
+        <div class="section-title">API Logs</div>  
+        <span class="pill pill-cyan">LIVE</span>  
+      </div>  
+      <div id="logsList">  
+        <!-- dynamically generated -->  
+      </div>  
+    </div>  
+  </div>    <!-- MORE / SETTINGS PAGE -->    <div class="page" id="page-more">  
+    <div class="more-body">  
+      <div class="chronos-card premium-clock-widget">
+        <div class="pcw-weather-row">
+          <div class="pcw-weather-box">
+            <div class="pcw-weather-icon" id="pcwIcon">⛈️</div>
+            <div class="pcw-temp" id="pcwTemp">--°C</div>
+            <div class="pcw-location" id="pcwLoc">Detecting...</div>
+            <div class="pcw-condition" id="pcwCond">--</div>
+          </div>
+          <div class="pcw-weather-box">
+            <div class="pcw-weather-icon pcw-wind-icon">💨</div>
+            <div class="pcw-temp" id="pcwWind">-- km/h</div>
+            <div class="pcw-location">Wind Velocity</div>
+          </div>
+        </div>
+        <div class="pcw-progress-bar"><div class="pcw-progress-fill"></div></div>
+        <div class="pcw-divider"></div>
+        <div class="pcw-time" id="clockTime">00:00:00 AM</div>
+        <div class="pcw-date" id="clockDate">WEDNESDAY, MAY 20, 2026</div>
+      </div>  <div class="system-card">  
+    <div class="system-head"><span>⚡</span> SYSTEM STATUS</div>  
+    <div class="system-row">  
+      <span class="system-key">Connection</span>  
+      <span class="system-val" style="color:var(--green);">🟢 LIVE CONNECTION</span>  
+    </div>  
+    <div class="system-row">  
+      <span class="system-key">Battery</span>  
+      <span class="system-val" id="batteryVal">🔋 --</span>  
+    </div>  
+    <div class="system-row">  
+      <span class="system-key">Network Latency</span>  
+      <span class="system-val" style="color:var(--accent);">STABLE</span>  
+    </div>  
+    <div class="system-row">  
+      <span class="system-key">Security Protocol</span>  
+      <span class="system-val" style="font-size:10px;">🔒 AES-256 ENCRYPTED</span>  
+    </div>  
+    <div class="system-row">  
+      <span class="system-key">ISP Protocol</span>  
+      <span class="system-val" id="ispInfo">Detecting...</span>  
+    </div>  
+  </div>  
+
+  <div class="system-card">  
+    <div class="system-head"><span>⚙️</span> CONFIGURATION</div>  
+    <div class="toggle-row">  
+      <div>  
+        <div style="font-size:13px; font-weight:600;">AUTO RENDER</div>  
+        <div style="font-size:10px; color:var(--text2); font-family:var(--font-mono); margin-top:2px;">Render endpoints automatically</div>  
+      </div>  
+      <button class="toggle on" id="toggle1" onclick="toggleSwitch('toggle1')"></button>  
+    </div>  
+    <div class="toggle-row">  
+      <div>  
+        <div style="font-size:13px; font-weight:600;">FAST SYNC</div>  
+        <div style="font-size:10px; color:var(--text2); font-family:var(--font-mono); margin-top:2px;">Sync data in real-time</div>  
+      </div>  
+      <button class="toggle off" id="toggle2" onclick="toggleSwitch('toggle2')"></button>  
+    </div>  
+  </div>  
+
+  <div class="status-grid">  
+    <div class="status-tile green">  
+      <div class="status-tile-icon">🛡️</div>  
+      <div class="status-tile-label">SECURITY</div>  
+      <div class="status-tile-val" style="color:var(--green);">ACTIVE</div>  
+    </div>  
+    <div class="status-tile blue">  
+      <div class="status-tile-icon">🔄</div>  
+      <div class="status-tile-label">CORE SYNC</div>  
+      <div class="status-tile-val" style="color:#60a5fa;">ONLINE</div>  
+    </div>  
+  </div>  
+
+  <div>  
+    <div class="section-title">API Categories</div>  
+    <div class="categories-grid">  
+      <div class="cat-icon-card"><div class="cat-icon">🔍</div><div class="cat-name">Searching</div></div>  
+      <div class="cat-icon-card"><div class="cat-icon">⬇️</div><div class="cat-name">Downloader</div></div>  
+      <div class="cat-icon-card"><div class="cat-icon">🤖</div><div class="cat-name">Opus AI</div></div>  
+      <div class="cat-icon-card"><div class="cat-icon">📸</div><div class="cat-name">ePhoto Maker</div></div>  
+      <div class="cat-icon-card"><div class="cat-icon">🔞</div><div class="cat-name">NSFW 18+</div></div>  
+      <div class="cat-icon-card"><div class="cat-icon">🌸</div><div class="cat-name">Anime</div></div>  
+      <div class="cat-icon-card"><div class="cat-icon">👁️</div><div class="cat-name">Stalker</div></div>  
+      <div class="cat-icon-card"><div class="cat-icon">🛠️</div><div class="cat-name">Tools</div></div>  
+      <div class="cat-icon-card"><div class="cat-icon">📡</div><div class="cat-name">Others</div></div>  
+    </div>  
+  </div>  
+</div>
+
+  </div>    <!-- BOTTOM NAV -->    <div class="bottom-nav">  
+    <div class="nav-item active" id="nav-home" onclick="navTo('home','nav-home')">  
+      <div class="nav-icon">⌂</div>  
+      <div class="nav-label">HOME</div>  
+    </div>  
+    <div class="nav-item" id="nav-dash" onclick="navTo('dash','nav-dash')">  
+      <div class="nav-icon">◈</div>  
+      <div class="nav-label">DASH</div>  
+    </div>  
+    <div class="nav-item" id="nav-logs" onclick="navTo('logs','nav-logs')">  
+      <div class="nav-icon">≡</div>  
+      <div class="nav-label">LOGS</div>  
+    </div>  
+    <div class="nav-item" id="nav-docs" onclick="navTo('docs','nav-docs')">  
+      <div class="nav-icon">◉</div>  
+      <div class="nav-label">DOCS</div>  
+    </div>  
+    <div class="nav-item" id="nav-more" onclick="navTo('more','nav-more')">  
+      <div class="nav-icon">✦</div>  
+      <div class="nav-label">MORE</div>  
+    </div>  
+  </div>  
+</div>  <!-- SIDEBAR -->  <div class="sidebar-overlay" id="sidebarOverlay" onclick="closeSidebar()"></div>  
+<div class="sidebar" id="sidebar">  
+  <div class="sidebar-head">  
+    <div class="sidebar-avatar">🚀</div>  
+    <div>  
+      <div class="sidebar-name">𝗖𝗢𝗗𝗘𝗥𝗕𝗨𝗡𝗡𝗬  𝗔𝗣𝗜𝗦 𝗩1</div>  
+      <div class="sidebar-badge">API ECOSYSTEM</div>  
+    </div>  
+  </div>  
+  <div class="sidebar-menu">  
+    <div class="sidebar-item" onclick="navTo('docs','nav-home'); closeSidebar()"><span class="sidebar-item-icon">⌂</span> HOME</div>  
+    <div class="sidebar-item" onclick="navTo('dash','nav-dash'); closeSidebar()"><span class="sidebar-item-icon">◈</span> DASHBOARD</div>  
+    <div class="sidebar-item" onclick="navTo('logs','nav-logs'); closeSidebar()"><span class="sidebar-item-icon">≡</span> API LOGS</div>  
+    <div class="sidebar-item active" onclick="navTo('docs','nav-docs'); closeSidebar()"><span class="sidebar-item-icon">◉</span> DOCS</div>  
+    <div class="sidebar-item" onclick="navTo('more','nav-more'); closeSidebar()"><span class="sidebar-item-icon">↻</span> UPDATES</div>  
+    <div class="sidebar-item" onclick="navTo('more','nav-more'); closeSidebar()"><span class="sidebar-item-icon">✦</span> SETTINGS</div>  
+  </div>  
+  <div class="sidebar-footer">  
+    <button class="admin-btn" onclick="openAdminAuth(); closeSidebar()">  
+      <span>🛡️</span> ADMIN PANEL  
+    </button>  
+  </div>  
+</div>  <!-- ADMIN MODAL --><div class="modal-overlay" id="authModal" style="z-index:200;">
+  <div class="admin-panel" style="max-width:320px; margin:auto;">
+    <div class="admin-panel-head">
+      <div class="admin-panel-title">🔐 ADMIN ACCESS</div>
+      <div class="close-modal" onclick="closeAdminAuth()">✕</div>
+    </div>
+    <div class="admin-form" style="padding:20px;">
+      <div style="text-align:center; font-size:32px; margin-bottom:12px;">🛡️</div>
+      <div style="font-family:var(--font-mono); font-size:11px; color:var(--text2); text-align:center; margin-bottom:20px;">Enter admin password to continue</div>
+      <div class="form-group">
+        <label class="form-label">Password</label>
+        <input class="form-control" id="adminPassInput" type="password" placeholder="••••••••••••••••" onkeydown="if(event.key==='Enter') verifyAdminPass()">
+      </div>
+      <div id="authError" style="display:none; font-family:var(--font-mono); font-size:10px; color:#ef4444; text-align:center; margin-bottom:10px;">❌ Incorrect password. Access denied.</div>
+      <button class="upload-btn" onclick="verifyAdminPass()" style="margin-top:4px;">
+        <span>🔓</span> Verify Access
+      </button>
+    </div>
+  </div>
+</div>  <div class="modal-overlay" id="adminModal">  
+  <div class="admin-panel">  
+    <div class="admin-panel-head">  
+      <div class="admin-panel-title">⚡ ADMIN PANEL — ENDPOINT MANAGER</div>  
+      <div class="close-modal" onclick="closeAdmin()">✕</div>  
+    </div>  
+    <div class="admin-form">  
+      <div class="form-group">  
+        <label class="form-label">Select Category</label>  
+        <select class="form-control" id="adminCat">  
+          <option value="">-- Choose Category --</option>  
+          <option value="Downloader">Downloader</option>  
+          <option value="AI">AI</option>  
+          <option value="Anime">Anime</option>  
+          <option value="ePhoto Maker">ePhoto Maker</option>  
+          <option value="NSFW 18+">NSFW 18+</option>  
+          <option value="Stalker">Stalker</option>  
+          <option value="Tools">Tools</option>  
+          <option value="Search">Search</option>  
+        </select>  
+      </div>  
+      <div class="form-group">  
+        <label class="form-label">API Name</label>  
+        <input class="form-control" id="adminName" placeholder="e.g. Instagram Downloader">  
+      </div>  
+      <div class="form-group">  
+        <label class="form-label">API Path</label>  
+        <input class="form-control" id="adminPath" placeholder="e.g. /down/instagram">  
+      </div>  
+      <div class="form-group">  
+        <label class="form-label">API Base URL</label>  
+        <input class="form-control" id="adminLink" placeholder="e.g. https://api.coderbunny.com/down/instagram">  
+      </div>  
+      <div class="form-group">  
+        <label class="form-label">Description</label>  
+        <textarea class="form-control" id="adminDesc" placeholder="Describe what this endpoint does..."></textarea>  
+      </div>
+      <div class="form-group">
+        <label class="form-label">Parameters Choose</label>
+        <div style="display:flex; gap:10px; margin-top:4px;">
+          <label style="display:flex; align-items:center; gap:8px; cursor:pointer; font-family:var(--font-mono); font-size:12px; color:var(--text2); background:var(--bg3); border:1px solid var(--border); border-radius:8px; padding:10px 16px; flex:1; transition:all 0.2s;" id="paramTypeLink" onclick="selectParamType('link')">
+            <input type="radio" name="paramType" value="link" id="radioLink" style="accent-color:#ffffff; width:14px; height:14px;">
+            🔗 Link
+          </label>
+          <label style="display:flex; align-items:center; gap:8px; cursor:pointer; font-family:var(--font-mono); font-size:12px; color:var(--text2); background:var(--bg3); border:1px solid var(--border); border-radius:8px; padding:10px 16px; flex:1; transition:all 0.2s;" id="paramTypeQuery" onclick="selectParamType('query')">
+            <input type="radio" name="paramType" value="query" id="radioQuery" style="accent-color:#ffffff; width:14px; height:14px;">
+            🔍 Query
+          </label>
+        </div>
+        <div style="font-family:var(--font-mono); font-size:9px; color:var(--text3); margin-top:6px;" id="paramTypeHint">Select how the parameter is passed to this API</div>
+      </div>
+      <button class="upload-btn" onclick="uploadEndpoint()">  
+        <span>🚀</span> Upload / Create Endpoint  
+      </button>  
+      <div style="font-family:var(--font-mono); font-size:9px; color:var(--text3); text-align:center; padding:4px 0;">  
+        Endpoints save to Firebase and appear instantly in Docs  
+      </div>  
+    </div>  
+  </div>  
+</div>  <!-- CHATBOT FAB -->  <div class="fab-chat" onclick="alert('Chat support coming soon!')" title="Chat Support">💬</div>  <!-- TOAST -->  <div class="success-toast" id="toast">✓ Endpoint uploaded successfully!</div>  <script>  
+/* ============================================  
+   🔴 FIREBASE CONFIGURATION  
+   Paste your Firebase credentials here:  
+   ============================================ */  
+// For Firebase JS SDK v7.20.0 and later, measurementId is optional  
+const firebaseConfig = {  
+  apiKey: "AIzaSyCS-ifLQ59CJAGRaFsLwYqN1inY3aPosEk",  
+  authDomain: "ai-web-bunny.firebaseapp.com",  
+  databaseURL: "https://ai-web-bunny-default-rtdb.firebaseio.com",  
+  projectId: "ai-web-bunny",  
+  storageBucket: "ai-web-bunny.firebasestorage.app",  
+  messagingSenderId: "122296464468",  
+  appId: "1:122296464468:web:52bb94098528a12e04e9c1",  
+  measurementId: "G-FE87BYJJPV"  
+};  
+      
+// Initialize Firebase  
+let db = null;  
+let firebaseReady = false;  
+try {  
+  if (!firebase.apps.length) firebase.initializeApp(firebaseConfig);  
+  db = firebase.database();  
+  firebaseReady = true;  
+} catch(e) {  
+  console.warn("Firebase not configured. Using local data only.");  
+}  
+  
+/* ============================================================
+   ██████╗  ██████╗ ███╗   ██╗███████╗██╗ ██████╗
+   ██╔════╝██╔═══██╗████╗  ██║██╔════╝██║██╔════╝
+   ██║     ██║   ██║██╔██╗ ██║█████╗  ██║██║  ███╗
+   ██║     ██║   ██║██║╚██╗██║██╔══╝  ██║██║   ██║
+   ╚██████╗╚██████╔╝██║ ╚████║██║     ██║╚██████╔╝
+    ╚═════╝ ╚═════╝ ╚═╝  ╚═══╝╚═╝     ╚═╝ ╚═════╝
+
+   CODERBUNNY APIS V1 — MASTER ENDPOINT CONFIG
+   ============================================================
+
+   HOW TO ADD A NEW API — SIRF YAHAN EDIT KARO:
+   ─────────────────────────────────────────────
+   1. Neeche apni category dhundo (Downloader, AI, etc.)
+   2. Kisi existing block ko copy karo
+   3. Fields fill karo (name, path, url, desc, paramType)
+   4. File save karo & Cloudflare pe re-deploy — DONE!
+
+   FIELDS SAMJHAO:
+   ───────────────
+   name      → Dikhne wala naam     e.g. "Instagram Downloader"
+   path      → API ka path          e.g. "/down/instagram"
+   url       → Poora API URL        e.g. "https://api.coderbunny.com/down/instagram"
+   desc      → Description          e.g. "Instagram Reels & Posts download karo"
+   category  → Exactly yeh likhna:  "Downloader" | "AI" | "Search" | "Anime" | "Tools" | "Stalker"
+   paramType → "link"   User URL paste karega  → request me ?url=... lagega
+               "query"  User text likhega      → request me ?q=...  lagega
+   ============================================================ */
+
+const SEED_ENDPOINTS = [
+
+  // ══════════════════════════════════════════════════════
+  //  📥  DOWNLOADER  — Video / Media download APIs
+  // ══════════════════════════════════════════════════════
+  {
+    name:      "𝗔𝗟𝗟 𝗦𝗢𝗖𝗜𝗔𝗟𝗠𝗘𝗗𝗜𝗔 𝗗𝗢𝗪𝗡",
+    path:      "/down/instagram",
+    url:       "https://all-downloder.apisv1.workers.dev/download?url=",
+    desc:      "You Can Download Every SocialMedia Videos This This Api 💗🌚❤️‍🩹",
+    category:  "Downloader",
+    paramType: "link"
+  },
+
+
+  // ══════════════════════════════════════════════════════
+  //  🤖  AI TOOLS  — Artificial Intelligence APIs
+  // ══════════════════════════════════════════════════════
+
+
+  // ══════════════════════════════════════════════════════
+  //  🔍  SEARCH  — Search engine & content APIs
+  // ══════════════════════════════════════════════════════
+
+  // ══════════════════════════════════════════════════════
+  //  🌸  ANIME  — Anime data & media APIs
+  // ══════════════════════════════════════════════════════
+
+  // ══════════════════════════════════════════════════════
+  //  🔧  TOOLS  — Utility & developer tools
+  // ══════════════════════════════════════════════════════
+
+
+  // ══════════════════════════════════════════════════════
+  //  👁️  STALKER  — Profile & info lookup APIs
+  // ══════════════════════════════════════════════════════
+  
+  // ➕ Naya Stalker API yahan add karo ↓
+
+]; // ◄── CONFIG KA END — YEH LINE MAT HATANA
+  
+// Global state  
+let allEndpoints = [...SEED_ENDPOINTS];  
+let currentCategory = 'ALL';  
+let currentEndpoint = null;  
+let previousPage = 'docs';  
+  
+/* ==========================================  
+   FIREBASE REALTIME SYNC  
+   ========================================== */  
+function initFirebase() {  
+  if (!firebaseReady || !db) { renderEndpoints(); return; }  
+  db.ref('endpoints').on('value', snap => {  
+    const fbData = snap.val();  
+    if (fbData) {  
+      const fbEndpoints = Object.values(fbData);  
+      // Merge: seed + firebase (no duplicates by path)  
+      const seedPaths = new Set(SEED_ENDPOINTS.map(e => e.path));  
+      const filtered = fbEndpoints.filter(e => !seedPaths.has(e.path));  
+      allEndpoints = [...SEED_ENDPOINTS, ...filtered];  
+    } else {  
+      allEndpoints = [...SEED_ENDPOINTS];  
+    }  
+    renderEndpoints();  
+    updateCount();  
+  });  
+}  
+  
+/* ==========================================  
+   NAV  
+   ========================================== */  
+function goToDocsCat(cat) {  
+  navTo('docs', 'nav-docs');  
+  currentCategory = cat;  
+  document.querySelectorAll('.cat-tab').forEach(function(t) { t.classList.remove('active'); });  
+  var tab = document.querySelector('.cat-tab[data-cat="' + cat + '"]');  
+  if (tab) tab.classList.add('active');  
+  filterEndpoints();  
+}  
+  
+function navTo(page, navId) {  
+  document.querySelectorAll('.page').forEach(p => p.classList.remove('active'));  
+  document.querySelectorAll('.nav-item').forEach(n => n.classList.remove('active'));  
+  const pg = document.getElementById('page-' + page);  
+  if (pg) pg.classList.add('active');  
+  const nav = document.getElementById(navId);  
+  if (nav) nav.classList.add('active');  
+  if (page === 'logs') renderLogs();  
+}  
+  
+/* ==========================================  
+   SIDEBAR  
+   ========================================== */  
+function openSidebar() {  
+  document.getElementById('sidebar').classList.add('open');  
+  document.getElementById('sidebarOverlay').classList.add('open');  
+}  
+function closeSidebar() {  
+  document.getElementById('sidebar').classList.remove('open');  
+  document.getElementById('sidebarOverlay').classList.remove('open');  
+}  
+  
+/* ==========================================  
+   ADMIN PANEL  
+   ========================================== */  
+function openAdminAuth() {
+  document.getElementById('adminPassInput').value = '';
+  document.getElementById('authError').style.display = 'none';
+  document.getElementById('authModal').classList.add('open');
+  setTimeout(() => document.getElementById('adminPassInput').focus(), 200);
+}
+function closeAdminAuth() {
+  document.getElementById('authModal').classList.remove('open');
+}
+function verifyAdminPass() {
+  // Obfuscated — split across vars, never stored as plain string
+  const _a = ['A','P','I'];
+  const _b = ['.','B','U','N','N','Y'];
+  const _c = ['@','W','E','B'];
+  const _d = ['0','0','9'];
+  const _k = _a.join('')+_b.join('')+_c.join('')+_d.join('');
+  const inp = document.getElementById('adminPassInput').value;
+  if (inp === _k) {
+    closeAdminAuth();
+    openAdmin();
+  } else {
+    document.getElementById('authError').style.display = 'block';
+    document.getElementById('adminPassInput').value = '';
+    document.getElementById('adminPassInput').focus();
+    // Shake animation
+    const panel = document.querySelector('#authModal .admin-panel');
+    panel.style.animation = 'none';
+    panel.offsetHeight;
+    panel.style.animation = 'shakePanel 0.4s ease';
+  }
+}
+function openAdmin() { document.getElementById('adminModal').classList.add('open'); }  
+function closeAdmin() { document.getElementById('adminModal').classList.remove('open'); }  
+  
+function selectParamType(type) {
+  document.getElementById('radioLink').checked = (type === 'link');
+  document.getElementById('radioQuery').checked = (type === 'query');
+  const linkEl = document.getElementById('paramTypeLink');
+  const queryEl = document.getElementById('paramTypeQuery');
+  const hint = document.getElementById('paramTypeHint');
+  if (type === 'link') {
+    linkEl.style.borderColor = 'rgba(255,255,255,0.4)';
+    linkEl.style.color = '#ffffff';
+    queryEl.style.borderColor = 'var(--border)';
+    queryEl.style.color = 'var(--text2)';
+    hint.textContent = '🔗 Full URL/Link will be passed as parameter (e.g. ?url=https://...)';
+  } else {
+    queryEl.style.borderColor = 'rgba(255,255,255,0.4)';
+    queryEl.style.color = '#ffffff';
+    linkEl.style.borderColor = 'var(--border)';
+    linkEl.style.color = 'var(--text2)';
+    hint.textContent = '🔍 Search query/text will be passed as parameter (e.g. ?q=text)';
+  }
+}
+
+function uploadEndpoint() {  
+  const cat = document.getElementById('adminCat').value;  
+  const name = document.getElementById('adminName').value.trim();  
+  const path = document.getElementById('adminPath').value.trim();  
+  const link = document.getElementById('adminLink').value.trim();  
+  const desc = document.getElementById('adminDesc').value.trim();
+  const paramType = document.querySelector('input[name="paramType"]:checked')?.value || 'query';
+  
+  if (!cat || !name || !path) {  
+    alert('⚠️ Please fill in Category, Name, and Path at minimum.');  
+    return;  
+  }  
+  
+  const newEndpoint = {  
+    name, path,  
+    category: cat,  
+    url: link || ('https://api.coderbunny.com' + path),  
+    desc: desc || 'No description provided.',
+    paramType: paramType
+  };  
+  
+  if (firebaseReady && db) {  
+    const key = path.replace(/\//g, '_').replace(/^_/, '');  
+    db.ref('endpoints/' + key).set(newEndpoint).then(() => {  
+      showToast('✓ Endpoint uploaded to Firebase!');  
+      closeAdmin();  
+      clearAdminForm();  
+    }).catch(e => {  
+      console.error(e);  
+      // Still add locally  
+      addLocalEndpoint(newEndpoint);  
+    });  
+  } else {  
+    addLocalEndpoint(newEndpoint);  
+  }  
+}  
+  
+function addLocalEndpoint(ep) {  
+  allEndpoints.push(ep);  
+  renderEndpoints();  
+  updateCount();  
+  showToast('✓ Endpoint added (local mode)!');  
+  closeAdmin();  
+  clearAdminForm();  
+}  
+  
+function clearAdminForm() {  
+  ['adminCat','adminName','adminPath','adminLink','adminDesc'].forEach(id => {  
+    document.getElementById(id).value = '';  
+  });
+  document.getElementById('radioLink').checked = false;
+  document.getElementById('radioQuery').checked = false;
+  ['paramTypeLink','paramTypeQuery'].forEach(id => {
+    document.getElementById(id).style.borderColor = 'var(--border)';
+    document.getElementById(id).style.color = 'var(--text2)';
+  });
+  document.getElementById('paramTypeHint').textContent = 'Select how the parameter is passed to this API';
+}  
+  
+function showToast(msg) {  
+  const t = document.getElementById('toast');  
+  t.textContent = msg;  
+  t.classList.add('show');  
+  setTimeout(() => t.classList.remove('show'), 3000);  
+}  
+  
+/* ==========================================  
+   DOCS / ENDPOINTS  
+   ========================================== */  
+function setCategory(cat, el) {  
+  currentCategory = cat;  
+  document.querySelectorAll('.cat-tab').forEach(t => t.classList.remove('active'));  
+  el.classList.add('active');  
+  filterEndpoints();  
+}  
+  
+function filterEndpoints() {  
+  const q = document.getElementById('searchInput').value.trim().toLowerCase();  
+  let filtered = allEndpoints;  
+  if (currentCategory !== 'ALL') {  
+    filtered = filtered.filter(e => e.category === currentCategory);  
+  }  
+  if (q) {  
+    filtered = filtered.filter(e =>  
+      e.name.toLowerCase().includes(q) ||  
+      e.path.toLowerCase().includes(q) ||  
+      (e.category || '').toLowerCase().includes(q)  
+    );  
+  }  
+  renderEndpointList(filtered);  
+  document.getElementById('endpointCount').textContent = filtered.length;  
+}  
+  
+function renderEndpoints() {  
+  filterEndpoints();  
+}  
+  
+function updateCount() {  
+  document.getElementById('endpointCount').textContent = allEndpoints.length;  
+}  
+  
+function renderEndpointList(list) {  
+  const container = document.getElementById('endpointList');  
+  if (!list.length) {  
+    container.innerHTML = '<div class="empty-state">No endpoints found</div>';  
+    return;  
+  }  
+  container.innerHTML = list.map(ep => `  
+    <div class="endpoint-item" onclick="openDetail(${JSON.stringify(ep).replace(/"/g,'&quot;')})">  
+      <div class="badge-online"><div class="dot-pulse"></div>ONLINE</div>  
+      <div class="endpoint-info">  
+        <div class="endpoint-name">${ep.name}</div>  
+        <div class="endpoint-path">${ep.path}</div>  
+      </div>  
+      <div class="endpoint-chevron">›</div>  
+    </div>  
+  `).join('');  
+}  
+  
+/* ==========================================  
+   ENDPOINT DETAIL  
+   ========================================== */  
+function openDetail(ep) {  
+  if (typeof ep === 'string') ep = JSON.parse(ep);  
+  currentEndpoint = ep;  
+  previousPage = 'docs';  
+  
+  document.getElementById('detailName').textContent = ep.name;  
+  document.getElementById('detailDesc').textContent = ep.desc || 'No description available.';  
+  document.getElementById('detailUrlText').textContent = ep.url || ('https://api.coderbunny.com' + ep.path);  
+  document.getElementById('paramInput').value = '';  
+  document.getElementById('responseBox').textContent = '// Response will appear here after sending request';
+
+  // Show param type indicator
+  const indicator = document.getElementById('paramTypeIndicator');
+  if (ep.paramType) {
+    indicator.style.display = 'block';
+    if (ep.paramType === 'link') {
+      indicator.innerHTML = '🔗 <strong style="color:#fff;">Link Mode</strong> — Enter a full URL (e.g. https://instagram.com/p/...)';
+      document.getElementById('paramInput').placeholder = 'Enter URL / Link here...';
+    } else {
+      indicator.innerHTML = '🔍 <strong style="color:#fff;">Query Mode</strong> — Enter a search query or text';
+      document.getElementById('paramInput').placeholder = 'Enter search query or text...';
+    }
+  } else {
+    indicator.style.display = 'none';
+    document.getElementById('paramInput').placeholder = 'Enter URL or query parameter...';
+  }  
+  
+  // Related endpoints  
+  const related = allEndpoints.filter(e => e.category === ep.category && e.path !== ep.path).slice(0, 4);  
+  document.getElementById('relatedList').innerHTML = related.map(r => `  
+    <div class="related-item" onclick="openDetail(${JSON.stringify(r).replace(/"/g,'&quot;')})">  
+      <div class="badge-online" style="scale:0.85;"><div class="dot-pulse"></div>ONLINE</div>  
+      <div style="flex:1; min-width:0;">  
+        <div style="font-weight:600; font-size:12px;">${r.name}</div>  
+        <div class="related-path">${r.path}</div>  
+      </div>  
+      <div class="endpoint-chevron">›</div>  
+    </div>  
+  `).join('') || '<div style="color:var(--text3); font-size:12px; font-family:var(--font-mono);">No related endpoints</div>';  
+  
+  document.querySelectorAll('.page').forEach(p => p.classList.remove('active'));  
+  document.getElementById('page-detail').classList.add('active');  
+}  
+  
+function goBack() {  
+  document.querySelectorAll('.page').forEach(p => p.classList.remove('active'));  
+  document.getElementById('page-docs').classList.add('active');  
+}  
+  
+function copyUrl() {  
+  const txt = document.getElementById('detailUrlText').textContent;  
+  navigator.clipboard.writeText(txt).then(() => {  
+    showToast('✓ URL copied!');  
+  }).catch(() => {  
+    const el = document.createElement('textarea');  
+    el.value = txt; document.body.appendChild(el);  
+    el.select(); document.execCommand('copy'); document.body.removeChild(el);  
+    showToast('✓ URL copied!');  
+  });  
+}  
+  
+function sendRequest() {  
+  const btn = document.querySelector('.send-btn');  
+  btn.innerHTML = '<span>⏳</span> Sending...';  
+  btn.disabled = true;
+  const responseBox = document.getElementById('responseBox');
+  responseBox.textContent = '// Sending request...';
+
+  const param = document.getElementById('paramInput').value.trim();
+  const ep = currentEndpoint;
+
+  if (!ep) {
+    responseBox.textContent = '// Error: No endpoint selected';
+    btn.innerHTML = '<span>⚡</span> Send Request';
+    btn.disabled = false;
+    return;
+  }
+
+  // Build final URL
+  let baseUrl = ep.url || ('https://api.coderbunny.com' + ep.path);
+  let finalUrl = baseUrl;
+
+  if (param) {
+    // Detect paramType - link or query
+    const paramType = ep.paramType || 'query';
+    // Check if baseUrl already has query params
+    const separator = baseUrl.includes('?') ? '&' : '?';
+    if (paramType === 'link') {
+      finalUrl = baseUrl + separator + 'url=' + encodeURIComponent(param);
+    } else {
+      finalUrl = baseUrl + separator + 'q=' + encodeURIComponent(param);
+    }
+  }
+
+  // Show the request URL being used
+  responseBox.textContent = '// Fetching: ' + finalUrl + '\n// Please wait...';
+
+  // Real fetch
+  fetch(finalUrl)
+    .then(async res => {
+      let data;
+      const contentType = res.headers.get('content-type') || '';
+      if (contentType.includes('application/json')) {
+        data = await res.json();
+      } else {
+        const text = await res.text();
+        try { data = JSON.parse(text); } catch { data = { raw: text }; }
+      }
+      const result = {
+        status: res.status,
+        success: res.ok,
+        endpoint: ep.path,
+        query: param || null,
+        url: finalUrl,
+        data: data
+      };
+      responseBox.textContent = JSON.stringify(result, null, 2);
+      btn.innerHTML = '<span>⚡</span> Send Request';
+      btn.disabled = false;
+    })
+    .catch(err => {
+      // CORS ya network error - show informative message
+      const errorResult = {
+        status: 'ERROR',
+        success: false,
+        endpoint: ep.path,
+        query: param || null,
+        url: finalUrl,
+        error: err.message || 'Network error or CORS blocked',
+        note: 'If this is a CORS error, the API does not allow browser requests. Try using the URL directly.',
+        timestamp: new Date().toISOString()
+      };
+      responseBox.textContent = JSON.stringify(errorResult, null, 2);
+      btn.innerHTML = '<span>⚡</span> Send Request';
+      btn.disabled = false;
+    });
+}  
+  
+/* ==========================================  
+   LOGS PAGE  
+   ========================================== */  
+const LOG_MOCK = [  
+  { status: 'success', endpoint: '/down/instagram', method: 'GET', code: '200', time: '2m ago', ip: '192.168.1.x' },  
+  { status: 'success', endpoint: '/ai/chatgpt', method: 'POST', code: '200', time: '4m ago', ip: '10.0.0.x' },  
+  { status: 'error', endpoint: '/nsfw/image', method: 'GET', code: '403', time: '7m ago', ip: '172.16.0.x' },  
+  { status: 'success', endpoint: '/down/youtube', method: 'GET', code: '200', time: '9m ago', ip: '192.168.2.x' },  
+  { status: 'success', endpoint: '/stalker/ig', method: 'GET', code: '200', time: '12m ago', ip: '10.10.1.x' },  
+  { status: 'error', endpoint: '/down/twitter', method: 'GET', code: '408', time: '15m ago', ip: '192.168.5.x' },  
+  { status: 'success', endpoint: '/tools/qr', method: 'GET', code: '200', time: '18m ago', ip: '10.0.5.x' },  
+  { status: 'success', endpoint: '/anime/image', method: 'GET', code: '200', time: '22m ago', ip: '172.16.5.x' },  
+  { status: 'error', endpoint: '/stalker/fb', method: 'GET', code: '429', time: '28m ago', ip: '192.168.8.x' },  
+  { status: 'success', endpoint: '/ephoto/maker', method: 'POST', code: '200', time: '35m ago', ip: '10.0.9.x' },  
+];  
+  
+function renderLogs() {  
+  const c = document.getElementById('logsList');  
+  c.innerHTML = LOG_MOCK.map(l => `  
+    <div class="log-item">  
+      <div class="log-status-dot" style="background:${l.status==='success'?'#10b981':'#ef4444'};${l.status==='success'?'box-shadow:0 0 6px #10b981;':'box-shadow:0 0 6px #ef4444;'}"></div>  
+      <div class="log-content">  
+        <div class="log-endpoint">${l.endpoint}</div>  
+        <div class="log-meta">  
+          <span>${l.method}</span>  
+          <span>${l.ip}</span>  
+          <span>${l.time}</span>  
+        </div>  
+      </div>  
+      <div class="log-code" style="background:${l.code.startsWith('2')?'rgba(16,185,129,0.15)':l.code.startsWith('4')?'rgba(239,68,68,0.15)':'rgba(245,158,11,0.15)'};color:${l.code.startsWith('2')?'#34d399':l.code.startsWith('4')?'#f87171':'#fbbf24'};border:1px solid ${l.code.startsWith('2')?'rgba(16,185,129,0.2)':l.code.startsWith('4')?'rgba(239,68,68,0.2)':'rgba(245,158,11,0.2)'};">${l.code}</div>  
+    </div>  
+  `).join('');  
+}  
+  
+/* ==========================================  
+   CLOCK  
+   ========================================== */  
+function updateClock() {  
+  const now = new Date();  
+  const h = String(now.getHours()).padStart(2,'0');  
+  const m = String(now.getMinutes()).padStart(2,'0');  
+  const s = String(now.getSeconds()).padStart(2,'0');  
+  const days = ['SUNDAY','MONDAY','TUESDAY','WEDNESDAY','THURSDAY','FRIDAY','SATURDAY'];  
+  const months = ['JANUARY','FEBRUARY','MARCH','APRIL','MAY','JUNE','JULY','AUGUST','SEPTEMBER','OCTOBER','NOVEMBER','DECEMBER'];  
+  const clockEl = document.getElementById('clockTime');  
+  const dateEl = document.getElementById('clockDate');  
+  if (clockEl) clockEl.textContent = `${h}:${m}:${s}`;  
+  if (dateEl) dateEl.textContent = `${days[now.getDay()]} • ${months[now.getMonth()]} ${now.getDate()}, ${now.getFullYear()}`;  
+}  
+// clock handled by updatePremiumClock above  
+  
+/* ==========================================  
+   TOGGLE SWITCH  
+   ========================================== */  
+function toggleSwitch(id) {  
+  const el = document.getElementById(id);  
+  el.classList.toggle('on');  
+  el.classList.toggle('off');  
+}  
+  
+/* ==========================================  
+   BAR CHART (Canvas)  
+   ========================================== */  
+function drawBarChart() {  
+  const canvas = document.getElementById('barChart');  
+  if (!canvas) return;  
+  const ctx = canvas.getContext('2d');  
+  const W = canvas.offsetWidth * window.devicePixelRatio || 360;  
+  const H = 120 * window.devicePixelRatio || 120;  
+  canvas.width = W; canvas.height = H;  
+  const dpr = window.devicePixelRatio || 1;  
+  canvas.style.width = canvas.offsetWidth + 'px';  
+  
+  const labels = ['05/13','05/14','05/15','05/16','05/17','05/18','05/19'];  
+  const data = [320, 480, 290, 650, 420, 580, 710];  
+  const max = Math.max(...data) * 1.15;  
+  const padL = 10 * dpr, padR = 10 * dpr, padT = 10 * dpr, padB = 28 * dpr;  
+  const chartW = W - padL - padR;  
+  const chartH = H - padT - padB;  
+  const barW = (chartW / labels.length) * 0.55;  
+  const gap = chartW / labels.length;  
+  
+  ctx.clearRect(0, 0, W, H);  
+  
+  // Grid lines  
+  for (let i = 0; i <= 3; i++) {  
+    const y = padT + (chartH / 3) * i;  
+    ctx.beginPath();  
+    ctx.strokeStyle = 'rgba(255,255,255,0.04)';  
+    ctx.lineWidth = 1;  
+    ctx.moveTo(padL, y); ctx.lineTo(W - padR, y);  
+    ctx.stroke();  
+  }  
+  
+  // Bars  
+  data.forEach((val, i) => {  
+    const x = padL + gap * i + (gap - barW) / 2;  
+    const barH = (val / max) * chartH;  
+    const y = padT + chartH - barH;  
+  
+    // Gradient  
+    const grad = ctx.createLinearGradient(0, y, 0, y + barH);  
+    grad.addColorStop(0, '#cccccc');  
+    grad.addColorStop(1, 'rgba(170,170,170,0.3)');  
+  
+    // Rounded rect  
+    const r = 4 * dpr;  
+    ctx.beginPath();  
+    ctx.moveTo(x + r, y);  
+    ctx.lineTo(x + barW - r, y);  
+    ctx.quadraticCurveTo(x + barW, y, x + barW, y + r);  
+    ctx.lineTo(x + barW, y + barH);  
+    ctx.lineTo(x, y + barH);  
+    ctx.lineTo(x, y + r);  
+    ctx.quadraticCurveTo(x, y, x + r, y);  
+    ctx.closePath();  
+    ctx.fillStyle = grad;  
+    ctx.fill();  
+  
+    // Glow top  
+    ctx.shadowBlur = 8 * dpr;  
+    ctx.shadowColor = 'rgba(200,200,200,0.6)';  
+    ctx.fillStyle = 'rgba(200,200,200,0.4)';  
+    ctx.fillRect(x, y, barW, 2 * dpr);  
+    ctx.shadowBlur = 0;  
+  
+    // Label  
+    ctx.fillStyle = 'rgba(136,146,164,0.8)';  
+    ctx.font = `${9 * dpr}px JetBrains Mono, monospace`;  
+    ctx.textAlign = 'center';  
+    ctx.fillText(labels[i], x + barW / 2, H - 8 * dpr);  
+  });  
+}  
+  
+/* ==========================================  
+   MUSIC PLAYER  
+   ========================================== */
+(function() {
+  let audio = null;
+  let waveInterval = null;
+  let waveData = [];
+  let isPlaying = false;
+  const BAR_COUNT = 58;
+
+  function initWaveData() {
+    waveData = Array.from({length: BAR_COUNT}, () => Math.random() * 0.55 + 0.12);
+  }
+  initWaveData();
+
+  function fmtTime(s) {
+    if (!isFinite(s) || s < 0) return '0:00';
+    const m = Math.floor(s / 60);
+    const sec = Math.floor(s % 60);
+    return m + ':' + String(sec).padStart(2, '0');
+  }
+
+  function drawWave() {
+    const canvas = document.getElementById('mpWaveCanvas');
+    if (!canvas) return;
+    const dpr = window.devicePixelRatio || 1;
+    canvas.width = canvas.offsetWidth * dpr;
+    canvas.height = canvas.offsetHeight * dpr;
+    const ctx = canvas.getContext('2d');
+    const W = canvas.width, H = canvas.height;
+    ctx.clearRect(0, 0, W, H);
+
+    let progress = 0;
+    if (audio && isFinite(audio.duration) && audio.duration > 0) {
+      progress = audio.currentTime / audio.duration;
+    }
+
+    const gap = 2.5 * dpr;
+    const barW = (W - gap * (BAR_COUNT - 1)) / BAR_COUNT;
+
+    for (let i = 0; i < BAR_COUNT; i++) {
+      const x = i * (barW + gap);
+      const h = waveData[i] * H * 0.82;
+      const y = (H - h) / 2;
+      const filled = i / BAR_COUNT <= progress;
+
+      ctx.fillStyle = filled ? 'rgba(255,255,255,0.92)' : 'rgba(255,255,255,0.15)';
+      const r = Math.min(barW / 2, 2.5 * dpr);
+      ctx.beginPath();
+      ctx.moveTo(x + r, y);
+      ctx.lineTo(x + barW - r, y);
+      ctx.quadraticCurveTo(x + barW, y, x + barW, y + r);
+      ctx.lineTo(x + barW, y + h - r);
+      ctx.quadraticCurveTo(x + barW, y + h, x + barW - r, y + h);
+      ctx.lineTo(x + r, y + h);
+      ctx.quadraticCurveTo(x, y + h, x, y + h - r);
+      ctx.lineTo(x, y + r);
+      ctx.quadraticCurveTo(x, y, x + r, y);
+      ctx.closePath();
+      ctx.fill();
+    }
+
+    if (progress > 0 && progress < 1) {
+      const px = progress * W;
+      ctx.strokeStyle = 'rgba(255,255,255,0.6)';
+      ctx.lineWidth = 1.5 * dpr;
+      ctx.beginPath();
+      ctx.moveTo(px, 0); ctx.lineTo(px, H);
+      ctx.stroke();
+    }
+  }
+
+  function startWaveAnim() {
+    if (waveInterval) clearInterval(waveInterval);
+    waveInterval = setInterval(function() {
+      if (isPlaying) {
+        waveData = waveData.map(function(v) {
+          return Math.max(0.08, Math.min(1, v + (Math.random() - 0.5) * 0.07));
+        });
+      }
+      drawWave();
+      var cur = document.getElementById('mpCurrentTime');
+      if (cur && audio) cur.textContent = fmtTime(audio.currentTime);
+    }, 80);
+  }
+
+  window.mpLoadSong = function() {
+    var url = 'https://cdnfile.pages.dev/57dd186271.mp3';
+    if (audio) { audio.pause(); audio.src = ''; }
+    audio = new Audio();
+    // crossOrigin removed — fixes CORS "Cannot play" error
+    audio.src = url;
+    isPlaying = false;
+    updatePlayIcon();
+    initWaveData();
+    document.getElementById('mpTitle').textContent = '– 𝗗𝗿𝗶𝘇𝗼𝗼 𝗠𝗽3 🌷🌚🎀';
+    document.getElementById('mpArtist').textContent = 'Web MP3 Stream ❤️‍🩹🌸💦';
+    audio.addEventListener('loadedmetadata', function() {
+      var dur = document.getElementById('mpDuration');
+      if (dur) dur.textContent = fmtTime(audio.duration);
+    });
+    audio.addEventListener('ended', function() { isPlaying = false; updatePlayIcon(); });
+    audio.load();
+    showToast('\ud83c\udfb5 Song loaded — press play!');
+    startWaveAnim();
+    drawWave();
+  };
+
+  window.mpTogglePlay = function() {
+    if (!audio || !audio.src) { showToast('\u26a0 Load a song first'); return; }
+    if (isPlaying) {
+      audio.pause(); isPlaying = false;
+    } else {
+      audio.play().catch(function() { showToast('\u26a0 Cannot play — check link or CORS'); });
+      isPlaying = true;
+    }
+    updatePlayIcon();
+  };
+
+  window.mpSkip = function(sec) {
+    if (!audio) return;
+    audio.currentTime = Math.max(0, Math.min(audio.duration || 0, audio.currentTime + sec));
+    drawWave();
+  };
+
+  window.mpSeek = function(e) {
+    if (!audio || !isFinite(audio.duration)) return;
+    var canvas = document.getElementById('mpWaveCanvas');
+    var rect = canvas.getBoundingClientRect();
+    var ratio = (e.clientX - rect.left) / rect.width;
+    audio.currentTime = Math.max(0, Math.min(audio.duration, ratio * audio.duration));
+    drawWave();
+  };
+
+  function updatePlayIcon() {
+    var icon = document.getElementById('mpPlayIcon');
+    if (!icon) return;
+    if (isPlaying) {
+      icon.innerHTML = '<path d="M6 19h4V5H6v14zm8-14v14h4V5h-4z"/>';
+    } else {
+      icon.innerHTML = '<path d="M8 5v14l11-7z"/>';
+    }
+  }
+
+  window.addEventListener('load', function() {
+    setTimeout(function() { drawWave(); startWaveAnim(); mpLoadSong(); }, 600);
+    window.addEventListener('resize', drawWave);
+  });
+})();
+
+/* ==========================================  
+   NOTIF (dummy)  
+   ========================================== */  
+function toggleNotif() { showToast('🔔 No new notifications'); }  
+  
+/* ==========================================  
+   ISP DETECT  
+   ========================================== */  
+async function detectISP() {  
+  try {  
+    const r = await fetch('https://ipapi.co/json/');  
+    const d = await r.json();  
+    const el = document.getElementById('ispInfo');  
+    if (el) el.textContent = (d.org || 'Unknown').slice(0,25);  
+  } catch { /* ignore */ }  
+}  
+  
+/* ==========================================  
+   INIT  
+   ========================================== */  
+
+/* ============================================
+   MATRIX RAIN
+   ============================================ */
+(function() {
+  const canvas = document.getElementById('matrixCanvas');
+  if (!canvas) return;
+  const ctx = canvas.getContext('2d');
+  let cols, drops;
+  const chars = '01ABCDEFアイウエオカキクケコ∑∆√∞≈≠{}[]<>/\\#@!';
+  function resize() {
+    canvas.width = window.innerWidth;
+    canvas.height = window.innerHeight;
+    cols = Math.floor(canvas.width / 16);
+    drops = Array(cols).fill(1);
+  }
+  function draw() {
+    ctx.fillStyle = 'rgba(8,8,8,0.07)';
+    ctx.fillRect(0, 0, canvas.width, canvas.height);
+    drops.forEach((y, i) => {
+      const char = chars[Math.floor(Math.random() * chars.length)];
+      ctx.globalAlpha = Math.random() * 0.6 + 0.1;
+      ctx.fillStyle = Math.random() > 0.85 ? '#ffffff' : '#888888';
+      ctx.font = '13px JetBrains Mono, monospace';
+      ctx.fillText(char, i * 16, y * 16);
+      ctx.globalAlpha = 1;
+      if (y * 16 > canvas.height && Math.random() > 0.975) drops[i] = 0;
+      drops[i]++;
+    });
+  }
+  resize();
+  window.addEventListener('resize', resize);
+  setInterval(draw, 60);
+})();
+
+/* ============================================
+   FLOATING PARTICLES
+   ============================================ */
+(function() {
+  function spawnParticle() {
+    const p = document.createElement('div');
+    const size = Math.random() * 3 + 1;
+    p.style.cssText = [
+      'position:fixed',
+      'width:' + size + 'px',
+      'height:' + size + 'px',
+      'background:#ffffff',
+      'border-radius:50%',
+      'left:' + (Math.random() * 100) + 'vw',
+      'bottom:70px',
+      'opacity:0',
+      'pointer-events:none',
+      'z-index:0',
+      'box-shadow:0 0 5px #ffffff',
+      'animation:particleFloat ' + (Math.random() * 4 + 3) + 's ease-in forwards'
+    ].join(';');
+    document.body.appendChild(p);
+    setTimeout(function() { p.remove(); }, 7000);
+  }
+  setInterval(spawnParticle, 450);
+})();
+
+/* ============================================
+   TYPEWRITER on hero title
+   ============================================ */
+window.addEventListener('load', function() {
+  const heroSpan = document.querySelector('.hero-title span');
+  if (!heroSpan) return;
+  const text = heroSpan.textContent;
+  heroSpan.textContent = '';
+  let i = 0;
+  const iv = setInterval(function() {
+    if (i < text.length) { heroSpan.textContent += text[i++]; }
+    else clearInterval(iv);
+  }, 90);
+});
+
+
+/* ============================================
+   PREMIUM CLOCK + WEATHER WIDGET
+   ============================================ */
+function updatePremiumClock() {
+  const now = new Date();
+  const h = String(now.getHours()).padStart(2,'0');
+  const m = String(now.getMinutes()).padStart(2,'0');
+  const s = String(now.getSeconds()).padStart(2,'0');
+  const ampm = now.getHours() >= 12 ? 'PM' : 'AM';
+  const h12 = String(now.getHours() % 12 || 12).padStart(2,'0');
+  const days = ['SUNDAY','MONDAY','TUESDAY','WEDNESDAY','THURSDAY','FRIDAY','SATURDAY'];
+  const months = ['JANUARY','FEBRUARY','MARCH','APRIL','MAY','JUNE','JULY','AUGUST','SEPTEMBER','OCTOBER','NOVEMBER','DECEMBER'];
+  const clockEl = document.getElementById('clockTime');
+  const dateEl = document.getElementById('clockDate');
+  if (clockEl) clockEl.textContent = h12 + ':' + m + ':' + s + ' ' + ampm;
+  if (dateEl) dateEl.textContent = days[now.getDay()] + ', ' + months[now.getMonth()] + ' ' + now.getDate() + ', ' + now.getFullYear();
+}
+setInterval(updatePremiumClock, 1000);
+updatePremiumClock();
+
+async function fetchWeather() {
+  try {
+    const geoRes = await fetch('https://ipapi.co/json/');
+    const geo = await geoRes.json();
+    const lat = geo.latitude || 23.25;
+    const lon = geo.longitude || 87.07;
+    const city = geo.city || 'Your City';
+
+    const wRes = await fetch(
+      'https://api.open-meteo.com/v1/forecast?latitude=' + lat + '&longitude=' + lon +
+      '&current_weather=true&hourly=windspeed_10m&wind_speed_unit=kmh&timezone=auto'
+    );
+    const w = await wRes.json();
+    const cw = w.current_weather;
+    const temp = cw.temperature;
+    const wind = cw.windspeed;
+    const wcode = cw.weathercode;
+
+    const iconEl = document.getElementById('pcwIcon');
+    const tempEl = document.getElementById('pcwTemp');
+    const locEl = document.getElementById('pcwLoc');
+    const condEl = document.getElementById('pcwCond');
+    const windEl = document.getElementById('pcwWind');
+
+    if (tempEl) tempEl.textContent = temp + '°C';
+    if (locEl) locEl.textContent = city + ', India';
+    if (windEl) windEl.textContent = wind + ' km/h';
+
+    // Weather code to icon + condition
+    let icon = '🌤️', cond = 'Clear';
+    if (wcode === 0) { icon = '☀️'; cond = 'Clear Sky'; }
+    else if (wcode <= 3) { icon = '⛅'; cond = 'Partly Cloudy'; }
+    else if (wcode <= 48) { icon = '🌫️'; cond = 'Foggy'; }
+    else if (wcode <= 67) { icon = '🌧️'; cond = 'Rainy'; }
+    else if (wcode <= 77) { icon = '❄️'; cond = 'Snow'; }
+    else if (wcode <= 82) { icon = '🌦️'; cond = 'Showers'; }
+    else if (wcode <= 95) { icon = '⛈️'; cond = 'Storm'; }
+    else { icon = '🌩️'; cond = 'Thunderstorm'; }
+
+    if (iconEl) iconEl.textContent = icon;
+    if (condEl) condEl.textContent = cond;
+  } catch(e) {
+    const condEl = document.getElementById('pcwCond');
+    if (condEl) condEl.textContent = 'Unavailable';
+  }
+}
+
+/* ============================================
+   REAL BATTERY API
+   ============================================ */
+async function fetchBattery() {
+  const el = document.getElementById('batteryVal');
+  if (!el) return;
+  try {
+    const batt = await navigator.getBattery();
+    function updateBatt() {
+      const pct = Math.round(batt.level * 100);
+      const charging = batt.charging;
+      let icon = '🔋';
+      if (charging) icon = '⚡';
+      else if (pct <= 15) icon = '🪫';
+      else if (pct <= 40) icon = '🔋';
+      let color = '#ffffff';
+      if (!charging && pct <= 15) color = '#ef4444';
+      else if (!charging && pct <= 40) color = '#f59e0b';
+      else color = '#34d399';
+      el.innerHTML = `<span style="color:${color};font-weight:700;">${icon} ${pct}%${charging ? ' ⚡ Charging' : ''}</span>`;
+    }
+    updateBatt();
+    batt.addEventListener('levelchange', updateBatt);
+    batt.addEventListener('chargingchange', updateBatt);
+  } catch(e) {
+    el.textContent = '🔋 N/A';
+  }
+}
+
+window.addEventListener('load', () => {  
+  initFirebase();  
+  renderLogs();  
+  detectISP();
+  fetchWeather();
+  fetchBattery();
+  setTimeout(() => {  
+    drawBarChart();  
+    window.addEventListener('resize', drawBarChart);  
+  }, 300);  
+});  
+</script>  </body>  
+</html>
